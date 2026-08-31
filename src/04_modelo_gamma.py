@@ -1,0 +1,1 @@
+print("resolvendo com gamma")
