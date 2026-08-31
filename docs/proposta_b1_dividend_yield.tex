@@ -1,0 +1,130 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{geometry}
+\geometry{top=2.5cm, bottom=2.5cm, left=3cm, right=2cm}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{setspace}
+\onehalfspacing
+
+\title{\textbf{Proposta de Pesquisa: Fatores Determinantes do \textit{Dividend Yield} na B3}\\ \Large Uma Abordagem via Modelos Lineares Generalizados (Família Gamma)}
+\author{Pedro Luís Anghievisck}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent A distribuição de dividendos é uma das principais métricas de interesse para investidores do mercado financeiro e um indicador crucial da saúde financeira e da maturidade das firmas. Este projeto de pesquisa propõe investigar os determinantes econômico-financeiros e de governança que explicam a magnitude do \textit{Dividend Yield} (DY) pago pelas empresas listadas na B3 (Brasil, Bolsa, Balcão). O estudo adota a classe dos Modelos Lineares Generalizados (MLG), especificamente a distribuição Gamma com função de ligação logarítmica, adequada à natureza não negativa, contínua e positivamente assimétrica do DY. Utilizando dados públicos e abertos da Comissão de Valores Mobiliários (CVM) e da B3, será construída e analisada uma base de dados reprodutível abrangendo o período recente do mercado de capitais brasileiro.
+\end{abstract}
+
+\section{Delimitação do Problema e Objetivos}
+
+A política de distribuição de proventos de uma empresa de capital aberto reflete sua estrutura de capital, oportunidades de crescimento, rentabilidade e ambiente de governança. No mercado brasileiro (B3), marcado por juros historicamente altos e ciclos econômicos voláteis, entender quais características corporativas garantem um \textit{Dividend Yield} (DY) robusto é um problema relevante tanto para o investidor pessoa física quanto para formuladores de políticas econômicas.
+
+O problema de pesquisa delimita-se na seguinte questão: \textbf{Em que medida os indicadores de rentabilidade, endividamento, liquidez e as práticas de governança corporativa determinam a magnitude do \textit{Dividend Yield} das empresas brasileiras pagadoras de proventos?}
+
+\subsection{Objetivos}
+\begin{itemize}[label=\checkmark]
+    \item \textbf{Objetivo Geral:} Ajustar um Modelo Linear Generalizado da família Gamma para estimar a relação entre as características contábeis/governança das firmas da B3 e o seu \textit{Dividend Yield} anual.
+    \item \textbf{Objetivos Específicos:}
+    \begin{enumerate}
+        \item Consolidar uma base de dados em painel a partir das demonstrações financeiras públicas (DFP/CVM) e dados de mercado (B3).
+        \item Justificar e validar estatisticamente a escolha da distribuição Gamma e da função de ligação para a variável resposta.
+        \item Conduzir análise de deviance, testes de hipóteses sobre os parâmetros estimados e análise de resíduos quantílicos aleatorizados.
+        \item Produzir um repositório de código integralmente reprodutível para as etapas de coleta, limpeza e modelagem.
+    \end{enumerate}
+\end{itemize}
+
+\section{Fontes de Dados, População e Amostra}
+
+A pesquisa baseia-se exclusivamente em dados de acesso público (Open Data), garantindo a reprodutibilidade integral.
+
+\begin{itemize}
+    \item \textbf{CVM (Portal de Dados Abertos):} Acesso às Demonstrações Financeiras Padronizadas (DFP) e aos Formulários Cadastrais (FCA). \textit{Endereço: dados.cvm.gov.br}. Licença: Domínio Público Governamental.
+    \item \textbf{B3 (Séries Históricas):} Histórico de cotações diárias, índices e proventos. \textit{Endereço: b3.com.br}. Licença: Pública para fins acadêmicos.
+\end{itemize}
+
+\subsection{População e Unidade de Análise}
+A unidade de análise é a \textbf{empresa-ano}. A população abrange todas as companhias de capital aberto listadas na B3. A amostra final consistirá no subconjunto de firmas não financeiras que apresentaram \textit{Dividend Yield} estritamente positivo ($DY > 0$) no período de 2018 a 2024, visto que o foco (Proposta B1) é modelar a magnitude dos proventos quando a decisão de pagar já foi tomada.
+
+\section{Dicionário de Variáveis}
+
+A Tabela \ref{tab:dicionario} sumariza as variáveis selecionadas para compor o componente sistemático e aleatório do MLG.
+
+\begin{table}[h]
+\centering
+\caption{Dicionário Preliminar de Variáveis}
+\label{tab:dicionario}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llp{8cm}l@{}}
+\toprule
+\textbf{Variável} & \textbf{Papel} & \textbf{Definição Operacional} & \textbf{Fonte} \\ \midrule
+\textit{Dividend Yield} ($Y_i$) & Resposta & Soma dos dividendos/JCP pagos em $t$ dividida pelo preço da ação no fim de $t-1$. Contínua, positiva. & B3 \\
+ROE ($X_1$) & Preditora & Retorno sobre o Patrimônio Líquido (Lucro Líquido / PL). & CVM (DFP) \\
+Dívida Lív./EBITDA ($X_2$) & Preditora & Grau de alavancagem financeira e capacidade de pagamento. & CVM (DFP) \\
+Margem Líquida ($X_3$) & Preditora & (Lucro Líquido / Receita Líquida). Eficiência operacional. & CVM (DFP) \\
+Tamanho ($X_4$) & Preditora & Logaritmo natural do Ativo Total no encerramento do exercício. & CVM (DFP) \\
+Governança ($X_5$) & Preditora & Variável categórica (Fator): Tradicional, Nível 1/2, Novo Mercado. & CVM (FCA) \\
+Fluxo Caixa Oper. ($X_6$) & Preditora & Razão entre Geração de Caixa Operacional e Ativo Total. & CVM (DFP) \\ \bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Justificativa Social e Estatística}
+
+\subsection{Justificativa Social/Econômica}
+O mercado de ações tem se popularizado no Brasil, com milhões de pessoas físicas buscando renda passiva via dividendos. Além disso, empresas com boa previsibilidade de proventos tendem a possuir melhor estrutura de capital e compromisso com o acionista. Mapear as raízes contábeis que sustentam o pagamento de bons rendimentos auxilia o investidor na tomada de decisão e lança luz sobre o impacto das regras do Novo Mercado na geração de valor corporativo.
+
+\subsection{Justificativa Estatística do MLG}
+O \textit{Dividend Yield} em empresas que pagam proventos ($Y_i > 0$) apresenta desafios para a modelagem clássica por Mínimos Quadrados Ordinários (MQO):
+\begin{enumerate}
+    \item \textbf{Assimetria Positiva:} A distribuição empírica do DY costuma apresentar forte assimetria à direita (maioria com DY moderado, poucos com DY excepcionalmente alto).
+    \item \textbf{Domínio Estritamente Positivo:} Por definição, nesta amostra, $Y_i \in (0, \infty)$. Modelos gaussianos clássicos podem prever DY negativo, o que não tem sentido físico.
+    \item \textbf{Heterocedasticidade:} A variância da resposta tende a crescer sistematicamente com a média.
+\end{enumerate}
+
+Para resolver isso, utilizaremos o \textbf{Modelo Linear Generalizado} da família \textbf{Gamma}. A distribuição Gamma acomoda variáveis contínuas positivas e assimétricas à direita. Sua função de variância, $V(\mu) = \mu^2$, trata naturalmente a heterocedasticidade onde a dispersão é proporcional à média esperada. Utilizaremos a função de ligação \textbf{logarítmica} ($g(\mu) = \ln(\mu)$) no componente sistemático $\eta_i = X_i\beta$, assegurando previsões estritamente positivas ($\mu_i = \exp(X_i\beta)$) e permitindo que os efeitos das covariáveis atuem de forma multiplicativa sobre o DY esperado.
+
+\section{Estrutura do Repositório}
+
+Para garantir a transparência da pesquisa, o código será organizado da seguinte forma em um repositório Git:
+\begin{verbatim}
+Trabalho_Regressao_II/
+├── data/
+│   ├── raw/                 # DFP, FCA (CVM) e séries da B3 
+│   └── processed/           # Base consolidada
+├── src/
+│   ├── 01_coleta_dados.py   # Scripts de download via APIs
+│   ├── 02_pre_process.py    # Limpeza e criação das covariáveis
+│   ├── 03_eda.py            # Análise exploratória e visualização
+│   └── 04_modelo_gamma.py   # MLG, deviance e resíduos quantílicos
+├── docs/                    # Artigo final (.tex e .pdf)
+└── README.md                # Instruções de replicação
+\end{verbatim}
+
+\begin{thebibliography}{9}
+
+\bibitem{mccullagh}
+McCullagh, P., \& Nelder, J. A. (1989). \textit{Generalized Linear Models} (2nd ed.). Chapman and Hall/CRC.
+
+\bibitem{dunn}
+Dunn, P. K., \& Smyth, G. K. (1996). Randomized Quantile Residuals. \textit{Journal of Computational and Graphical Statistics}, 5(3), 236-244.
+
+\bibitem{lintner}
+Lintner, J. (1956). Distribution of Incomes of Corporations Among Dividends, Retained Earnings, and Taxes. \textit{The American Economic Review}, 46(2), 97-113.
+
+\bibitem{fama}
+Fama, E. F., \& French, K. R. (2001). Disappearing dividends: changing firm characteristics or lower propensity to pay? \textit{Journal of Financial Economics}, 60(1), 3-43.
+
+\bibitem{silva}
+Silva, N., \& Prates, M. O. (2014). Modelos Lineares Generalizados: conceitos, métodos e aplicações. \textit{Revista Brasileira de Estatística}, 75, 45-78.
+
+\end{thebibliography}
+
+\end{document}
