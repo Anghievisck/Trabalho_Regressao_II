@@ -7,6 +7,12 @@
 \usepackage{geometry}
 \geometry{top=2.5cm, bottom=2.5cm, left=3cm, right=2cm}
 \usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    urlcolor=cyan,
+    citecolor=green,
+}
 \usepackage{enumitem}
 \usepackage{setspace}
 \onehalfspacing
@@ -51,7 +57,7 @@ A pesquisa baseia-se exclusivamente em dados de acesso público (Open Data), gar
 \end{itemize}
 
 \subsection{População e Unidade de Análise}
-A unidade de análise é a \textbf{empresa-ano}. A população abrange todas as companhias de capital aberto listadas na B3. A amostra final consistirá no subconjunto de firmas não financeiras que apresentaram \textit{Dividend Yield} estritamente positivo ($DY > 0$) no período de 2018 a 2024, visto que o foco (Proposta B1) é modelar a magnitude dos proventos quando a decisão de pagar já foi tomada.
+A unidade de análise é a \textbf{empresa-ano}. A população abrange todas as companhias de capital aberto listadas na B3. A amostra final consistirá no subconjunto de firmas não financeiras que apresentaram \textit{Dividend Yield} estritamente positivo ($DY > 0$) no período de 2018 a 2024, visto que o foco é modelar a magnitude dos proventos quando a decisão de pagar já foi tomada.
 
 \section{Dicionário de Variáveis}
 
@@ -93,7 +99,7 @@ Para resolver isso, utilizaremos o \textbf{Modelo Linear Generalizado} da famíl
 
 \section{Estrutura do Repositório}
 
-Para garantir a transparência da pesquisa, o código será organizado da seguinte forma em um repositório Git:
+Para garantir uma melhor legibilidade e compreensão, usaremos a seguinte organização neste \href{https://github.com/Anghievisck/Trabalho_Regressao_II}{repositório do github}:
 \begin{verbatim}
 Trabalho_Regressao_II/
 ├── data/
