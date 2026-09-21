@@ -1,1 +1,0 @@
-print("resolvendo com gamma")
