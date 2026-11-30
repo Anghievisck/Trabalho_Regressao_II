@@ -1,0 +1,8 @@
+etapa,n_obs,n_firmas
+1. Firma-ano com DFP (2018–2024),4965,932
+2. Exclui setor financeiro,4587,866
+3. Com cotação em t-1 (listada),1499,247
+4. Liquidez mínima: >= 60 pregões com negócio em t-1,1382,243
+5. Pagadoras de proventos (DY > 0),886,186
+6. Exclui DY > 100% (erro de cotação/evento),886,186
+7. Casos completos nas preditoras defasadas,875,185

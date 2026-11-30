@@ -1,0 +1,10 @@
+cenario,n,Margem,Gov. Nível 1,Gov. Nível 2,Gov. Novo Mercado,log DY(t-1),Não pagou(t-1),Sem cotação(t-1)
+Base (modelo final),729,1.54*,0.90,0.93,0.69*,1.38*,0.27*,0.22*
+"Efeitos fixos de ano, factor(ANO)",729,1.36,0.85,0.90,0.68*,1.49*,0.22*,0.16*
+Selic(t-1) como covariável,729,1.53*,0.90,0.94,0.69*,1.39*,0.27*,0.21*
+Sem 2020 (choque da COVID-19),628,1.48,0.94,0.97,0.68*,1.37*,0.28*,0.21*
+Resposta winsorizada (1%/99%),729,1.39,0.99,0.99,0.73*,1.38*,0.26*,0.23*
+Sem obs. com Cook > 4/n,711,1.29,0.99,0.99,0.83*,1.51*,0.15*,0.13*
+Só firmas com >= 4 anos no painel,566,1.60*,0.89,0.88,0.65*,1.32*,0.28*,0.53
+Só pagadoras em t-1 (sem indicadoras),637,1.49,0.86,0.92,0.67*,1.38*,NA,NA
+Família Normal inversa,729,1.43,0.89,1.08,0.64*,1.41*,0.27*,0.21*

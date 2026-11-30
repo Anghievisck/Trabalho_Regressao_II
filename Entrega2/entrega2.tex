@@ -1,0 +1,555 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{geometry}
+\geometry{top=2.5cm, bottom=2.5cm, left=3cm, right=2cm}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=blue, urlcolor=cyan, citecolor=green}
+\usepackage{enumitem}
+\usepackage{setspace}
+\usepackage{caption}
+\usepackage{subcaption}
+\onehalfspacing
+
+\title{\textbf{Entrega 2: Análise Exploratória e Fundamentação do MLG}\\
+\large Fatores Determinantes do \textit{Dividend Yield} na B3:\\
+Uma Abordagem via Modelos Lineares Generalizados (Família Gamma)}
+\author{Pedro Luís Anghievisck}
+\date{\today}
+
+\begin{document}
+\shorthandoff{"}
+\maketitle
+
+\begin{abstract}
+\noindent Esta segunda entrega consolida a estrutura de painel empresa-ano da B3
+(2018--2024), documenta o tratamento de valores ausentes e inconsistências, apresenta a
+análise exploratória da variável resposta (\textit{Dividend Yield}) e das preditoras
+contábeis, e fundamenta a especificação do Modelo Linear Generalizado (MLG) da família
+Gamma com ligação logarítmica. O modelo central permanece integralmente dentro do escopo
+da disciplina. Reconhecendo que os dados constituem um \textbf{painel desbalanceado},
+propomos duas \emph{extensões} -- GEE e GLMM -- \textbf{explicitamente identificadas
+como fora do material da disciplina}, com fundamentação bibliográfica própria, e
+apresentamos o plano de validação em duas camadas: uma compatível com o escopo
+disciplinar e outra, estendida, para o tratamento da dependência intra-firma.
+Nesta etapa, a análise exploratória é conduzida sobre um \textbf{painel sintético
+ilustrativo} que reproduz a estrutura do painel real (firmas, defasagens e choques de
+ano); a base efetiva CVM/B3 e a reestimação de todos os modelos ficam para a Etapa~3.
+\end{abstract}
+
+\section{Introdução}
+
+A proposta original investiga quais características econômico-financeiras e de
+governança explicam a magnitude do \textit{Dividend Yield} (DY) das empresas
+listadas na B3. A variável resposta é contínua, estritamente positiva e
+assimetricamente distribuída à direita, o que motiva o uso da família Gamma do MLG
+(McCullagh \& Nelder, 1989; Dunn \& Smyth, 2018).
+
+Esta entrega avança em três frentes exigidas pelo cronograma: (i) importação, limpeza
+e documentação da base empresa-ano; (ii) análise exploratória com atenção à dimensão
+temporal; (iii) fundamentação do componente aleatório, do componente sistemático e do
+plano de validação.
+
+\section{Material e Métodos}
+
+\subsection{Fonte, licença e unidade de análise}
+
+A base real será construída a partir de dados públicos abertos:
+\begin{itemize}
+  \item \textbf{CVM --- Portal de Dados Abertos} (\url{https://dados.cvm.gov.br}):
+        Demonstrações Financeiras Padronizadas (DFP) e Formulário Cadastral (FCA),
+        Domínio Público Governamental.
+  \item \textbf{B3 --- Séries Históricas} (\url{https://b3.com.br}): cotações e
+        proventos, uso acadêmico.
+\end{itemize}
+
+A \textbf{unidade de análise é a firma-ano}. A população é composta por companhias
+não financeiras listadas na B3 com $DY_{it} > 0$ em pelo menos um ano do período
+2018--2024.
+
+\paragraph{Nota sobre os dados desta entrega.}
+A extração automática das DFP já está implementada, mas nesta etapa ela ainda não
+cobre dividendos/JCP, fluxo de caixa operacional e cotações de B3. Para viabilizar a
+análise exploratória e a fundamentação do MLG, esta entrega utiliza um \textbf{painel
+sintético ilustrativo} (200 firmas; 2018--2024, com estrutura de painel desbalanceado,
+efeitos de firma e choques macro comuns) que reproduz as propriedades estatísticas
+esperadas de $DY$. A substituição pela base efetiva CVM/B3 e a reestimação de todos os
+modelos estão previstas para a Etapa~3; as tabelas e figuras desta entrega referem-se,
+portanto, ao painel sintético.
+
+\subsection{Estrutura de painel e escopo do trabalho}
+
+Como cada firma $i$ é observada em vários anos $t$, os dados são naturalmente
+modelados como um \textbf{painel desbalanceado}:
+\[
+  \{(y_{it}, \mathbf{x}_{it}) : i = 1,\dots,N;\ t \in \mathcal{T}_i \subset \{2018,\dots,2024\}\}.
+\]
+
+O MLG padrão (tanto nas aulas quanto nos textos clássicos) assume independência
+entre observações. Em painel, isso é violado por três fontes:
+\textbf{heterogeneidade não observada da firma} ($\alpha_i$),
+\textbf{correlação serial dos resíduos dentro da firma} e
+\textbf{choques comuns por ano} (Selic, COVID-19, eleições).
+
+\paragraph{Posicionamento em relação ao material da disciplina.}
+Os slides de \emph{Seleção de modelos em MLGs} (Cancho, 2026, p.~53) reconhecem,
+na tabela \emph{``As partições devem respeitar o desenho do estudo''}, que
+\emph{medidas repetidas por indivíduo} devem ser tratadas com validação por grupos
+e que \emph{séries temporais} exigem treinamento anterior e validação futura. Os
+slides, entretanto, \textbf{não desenvolvem} modelos para dependência intra-firma:
+o conteúdo do curso cobre MLGs para observações aproximadamente independentes.
+
+Diante disso, adotamos a seguinte separação explícita:
+
+\begin{itemize}
+  \item \textbf{Núcleo (escopo da disciplina):} GLM Gamma(log) com dummies de ano
+        ($\texttt{factor(ANO)}$), preditoras defasadas $X_{i,t-1}$ e erros-padrão
+        robustos por cluster (White, 1980) como correção de inferência.
+  \item \textbf{Extensões (fora do escopo, com bibliografia própria):}
+        GEE com estrutura AR(1) (Liang \& Zeger, 1986) e GLMM com intercepto
+        aleatório por firma (Breslow \& Clayton, 1993).
+  \item \textbf{Validação em duas camadas:} rolling-origin por ano (compatível com a
+        p.~53 dos slides e com Bergmeir, Hyndman \& Koo, 2018) e, na camada estendida,
+        QIC (Pan, 2001) e ICC (Snijders \& Bosker, 1999).
+\end{itemize}
+
+\subsection{Variável resposta}
+
+\[
+  Y_{it} = DY_{it} = \frac{\text{Dividendos e JCP pagos em } t}
+                          {\text{Preço da ação ao fim de } t-1},\qquad Y_{it} > 0.
+\]
+
+Contínua, positiva, com forte assimetria à direita. O desvio-padrão tende a crescer
+com a média, sugerindo heterocedasticidade.
+
+\subsection{Preditoras}
+
+\begin{table}[h]
+\centering
+\caption{Dicionário de variáveis (Etapa 2; base sintética nesta etapa).}
+\label{tab:dicionario}
+\small
+\begin{tabular}{@{}llp{7.2cm}l@{}}
+\toprule
+\textbf{Variável} & \textbf{Papel} & \textbf{Definição operacional} & \textbf{Fonte} \\ \midrule
+$DY_{it}$              & Resposta  & Dividendos/JCP em $t$ / preço em $t-1$              & B3      \\
+$\mathrm{ROE}_{i,t-1}$ & Preditora & Lucro Líquido / Patrimônio Líquido                  & CVM/DFP \\
+$D\!L/EBITDA_{i,t-1}$  & Preditora & (Ativo $-$ PL) / aproximação de EBITDA              & CVM/DFP \\
+$ML_{i,t-1}$           & Preditora & Lucro Líquido / Receita Líquida                     & CVM/DFP \\
+$TAM_{i,t-1}$          & Preditora & $\ln(\text{Ativo Total})$                            & CVM/DFP \\
+$GOV_{it}$             & Preditora & Fator: Tradicional, Nível 1, Nível 2, Novo Mercado  & CVM/FCA \\
+$FCO/AT_{i,t-1}$       & Preditora & Fluxo de Caixa Operacional / Ativo Total            & CVM/DFP \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Componente aleatório: por que Gamma?}
+
+A família Gamma é adequada porque respeita o suporte $(0, \infty)$, acomoda
+assimetria à direita, possui $V(\mu) = \mu^{2}$ (heterocedasticidade crescente com a
+média) e pertence à família exponencial de dispersão (Cancho, 2026,
+\emph{Modelos Gama e Gaussiano Inverso}). Gaussiana(log) e Inversa Gaussiana(log)
+permanecem como candidatos concorrentes: a primeira pela simplicidade
+($V(\mu)=1$), a segunda como alternativa quando $V(\mu)=\mu^{3}$ for mais plausível
+(Cancho, 2026, \emph{Modelos de regressão para respostas contínuas, positivas e
+assimétricas}).
+
+\subsection{Componente sistemático e função de ligação}
+
+Adotamos a ligação logarítmica, que garante $\mu_{it} = \exp(\eta_{it}) > 0$ para
+qualquer $\eta_{it} \in \mathbb{R}$ e induz interpretação multiplicativa:
+$\exp(\beta_j)$ é a razão de médias associada a uma unidade adicional em $x_j$
+(Cancho, 2026, \emph{Modelos Gama e Gaussiano Inverso}, Seção 15).
+
+\begin{equation}
+\label{eq:preditor}
+\begin{split}
+  \eta_{it} \;&=\; \beta_0
+              + \beta_1\,\mathrm{ROE}_{i,t-1}
+              + \beta_2\,(D\!L/EBITDA)_{i,t-1} \\[2pt]
+            &\quad + \beta_3\,ML_{i,t-1}
+              + \beta_4\,TAM_{i,t-1}
+              + \beta_5\,\mathrm{GOV}_{it} \\[2pt]
+            &\quad + \beta_6\,(FCO/AT)_{i,t-1}
+              + \gamma_t.
+\end{split}
+\end{equation}
+
+\subsection{Modelos candidatos: material vs.\ extensão}
+\label{sec:candidatos}
+
+A Tabela~\ref{tab:candidatos} distingue explicitamente os modelos que pertencem ao
+escopo da disciplina daqueles que constituem extensões.
+
+\begin{table}[h]
+\centering
+\caption{Modelos candidatos na Etapa 2, com identificação de escopo.}
+\label{tab:candidatos}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{ID} & \textbf{Modelo} & \textbf{Escopo} & \textbf{Fonte} \\ \midrule
+$M_1$ & GLM Gamma(log) + $\texttt{factor(ANO)}$ + SE cluster & Disciplina & Cancho (2026); White (1980) \\
+$M_2$ & GLM Gaussiana(log) + $\texttt{factor(ANO)}$          & Disciplina & Cancho (2026) \\
+$M_3$ & GLM Inversa Gaussiana(log) + $\texttt{factor(ANO)}$  & Disciplina & Cancho (2026) \\
+$M_4$ & GEE Gamma(log), AR(1), id = CNPJ, obs.\ ordenadas por ANO & \textbf{Extensão} & Liang \& Zeger (1986) \\
+$M_5$ & GLMM Gamma(log) com $(1\,|\,\mathrm{CNPJ})$          & \textbf{Extensão} & Breslow \& Clayton (1993) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Sobre $M_4$ (GEE) e $M_5$ (GLMM).}
+Esses dois modelos \textbf{não} são desenvolvidos em nenhum dos slides da disciplina.
+São propostos aqui porque o objeto de estudo é um painel empresa-ano, e o GLM
+padrão produziria (i) erros-padrão subestimados, (ii) viés por heterogeneidade não
+observada e (iii) validação otimista. Apresentamos $M_4$ e $M_5$ como
+\emph{complementares} a $M_1$ -- não como substitutos. Toda a discussão de $M_4$ e
+$M_5$ está isolada nas subseções abaixo, para que o leitor possa avaliar
+separadamente o núcleo disciplinar e a extensão.
+
+\subsubsection{Extensão 1 --- GEE para dados longitudinais (fora do escopo)}
+
+A Equação de Estimação Generalizada (GEE), proposta por Liang e Zeger (1986),
+estende o MLG para dados correlacionados mantendo a especificação da média
+$g(\mu_{it}) = \mathbf{x}_{it}^\top \boldsymbol\beta$ e introduzindo uma
+\emph{estrutura de trabalho} para a correlação intra-firma:
+$\mathrm{Corr}(Y_{it}, Y_{is}) = \rho^{|t-s|}$ (AR(1)). O estimador de
+$\boldsymbol\beta$ é consistente mesmo se a estrutura de trabalho estiver mal
+especificada; apenas a eficiência é afetada. O pacote \texttt{geepack} (Halekoh,
+Højsgaard \& Yan, 2006) implementa GEE em R.
+
+\subsubsection{Extensão 2 --- GLMM com intercepto aleatório por firma (fora do escopo)}
+
+O Modelo Linear Generalizado Misto (GLMM), no arcabouço de Breslow e Clayton (1993),
+introduz explicitamente a heterogeneidade não observada:
+\[
+  g(\mu_{it}) = \mathbf{x}_{it}^\top \boldsymbol\beta
+              + \alpha_i, \qquad \alpha_i \sim N(0, \sigma^2_\alpha),
+\]
+com $\alpha_i$ interpretado como ``nível próprio'' de cada firma. Isso permite
+estimar o \emph{coeficiente de correlação intraclasse} (ICC), quantificando a
+fração da variabilidade total atribuída à firma (Snijders \& Bosker, 1999). A
+implementação é feita com \texttt{glmmTMB} (Brooks et al., 2017).
+
+\subsection{Plano de validação}
+\label{sec:validacao}
+
+O objeto deste estudo é um painel desbalanceado empresa-ano da B3
+(2018--2024), com pergunta de pesquisa sobre o efeito condicional de
+$\mathbf{X}_{i,t-1}$ sobre $\mathbb{E}[DY_{it}\mid\mathbf{X}_{i,t-1}]$.
+Como o MLG pressupõe independência entre observações, e o painel a viola
+por três fontes (\emph{heterogeneidade não observada da firma}
+$\alpha_i$; \emph{correlação serial intra-firma}; \emph{choques comuns por
+ano}), o plano de validação é organizado em \textbf{duas camadas
+explícitas}: uma \emph{compatível com o escopo da disciplina} e outra
+\emph{estendida}, dedicada ao tratamento da dependência temporal. A
+separação é mantida em todo o relatório para que o leitor possa avaliar
+cada camada isoladamente.
+
+% =============================================================
+\paragraph{Camada 1 --- compatível com o escopo da disciplina.}
+
+\textbf{Modelos envolvidos:} $M_1$ (Gamma(log) com $\texttt{factor(ANO)}$
+e erros-padrão clusterizados por CNPJ), $M_2$ (Gaussiana(log) com
+$\texttt{factor(ANO)}$) e $M_3$ (Inversa Gaussiana(log) com
+$\texttt{factor(ANO)}$).
+
+\textbf{Referências do escopo:}
+\begin{itemize}
+  \item Cancho (2026), \emph{Seleção de modelos em MLGs}, p.~53: a tabela
+        \emph{``As partições devem respeitar o desenho do estudo''} indica
+        que medidas repetidas por indivíduo exigem validação por grupos e
+        que séries temporais exigem treinamento anterior e validação
+        futura;
+  \item Cancho (2026), \emph{Aula MLG mtcars}: resíduos quantílicos
+        aleatorizados, alavancagem, distância de Cook e superdispersão;
+  \item Dunn \& Smyth (1996) para a definição operacional dos resíduos
+        quantílicos aleatorizados.
+\end{itemize}
+
+\textbf{Esquema preditivo:} \emph{rolling-origin} com treino cumulativo,
+conforme a Tabela~\ref{tab:rolling}.
+
+\begin{table}[h]
+\centering
+\caption{Esquema rolling-origin com treino cumulativo.}
+\label{tab:rolling}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Treino} & \textbf{Teste (1 ano à frente)} \\ \midrule
+2018--2021 & 2022 \\
+2018--2022 & 2023 \\
+2018--2023 & 2024 \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Partição temporal (rolling-origin):} o treino é cumulativo e cada dobra de
+teste corresponde a um ano à frente; uma mesma firma pode, portanto, aparecer em treino
+e em teste ao longo de folds distintos. Essa escolha segue a linha ``séries temporais
+exigem treinamento anterior e validação futura'' da p.~53 dos slides e a recomendação de
+Bergmeir, Hyndman \& Koo (2018) para dados ordenados no tempo.
+
+\textbf{Métricas (todas na escala original de $DY$):}
+\begin{itemize}
+  \item RMSE: $\sqrt{\frac{1}{n}\sum_{i}(y_i-\hat\mu_i)^2}$;
+  \item MAE: $\frac{1}{n}\sum_{i}|y_i-\hat\mu_i|$;
+  \item MAPE: $\frac{100}{n}\sum_{i}|(y_i-\hat\mu_i)/y_i|$;
+  \item deviance média por observação: $\frac{1}{n}\sum_{i} d_i$.
+\end{itemize}
+
+\textbf{Diagnóstico:}
+\begin{itemize}
+  \item resíduos quantílicos aleatorizados (Dunn \& Smyth, 1996);
+  \item ACF dos resíduos por firma (evidência de dependência serial
+        residual);
+  \item alavancagem e distância de Cook;
+  \item superdispersão via $\hat\phi_P = X^2/(n-p)$ e
+        $\hat\phi_D = D/(n-p)$.
+\end{itemize}
+
+\textbf{Comparação entre modelos:} AIC/BIC apenas entre $M_1$, $M_2$ e
+$M_3$, pois compartilham a mesma verossimilhança (mesma resposta, mesmas
+observações, mesma escala).
+
+% =============================================================
+\paragraph{Camada 2 --- extensões (fora do escopo disciplinar).}
+
+\textbf{Modelos envolvidos:} $M_4$ (GEE Gamma(log), $\texttt{corstr =
+"ar1"}$, $\texttt{id = CNPJ}$, observações ordenadas por ANO) e $M_5$ (GLMM
+Gamma(log) com intercepto aleatório $(1\mid\mathrm{CNPJ})$).
+
+\textbf{Referências das extensões:}
+\begin{itemize}
+  \item $M_4$: Liang \& Zeger (1986); implementação em Halekoh,
+        Højsgaard \& Yan (2006);
+  \item $M_5$: Breslow \& Clayton (1993); implementação em Brooks et
+        al.\ (2017);
+  \item ICC: Snijders \& Bosker (1999);
+  \item QIC: Pan (2001);
+  \item erros-padrão clusterizados: White (1980); Cameron \& Miller
+        (2015).
+\end{itemize}
+
+\textbf{Seleção de estrutura de correlação em $M_4$:} comparação por QIC
+(Pan, 2001) entre as estruturas \emph{independência},
+\emph{exchangeable} e \emph{AR(1)}. A estrutura vencedora é reportada
+junto com as demais para transparência.
+
+\textbf{Comparação entre camadas:} AIC condicional do GLMM é reportado
+separadamente, QIC apenas dentro do GEE, e AIC de $M_1$ \emph{não} é
+comparado diretamente com QIC ou AIC condicional. A discussão é
+qualitativa: qual estrutura captura melhor as três fontes de dependência
+($\alpha_i$, correlação serial, choques de ano)?
+
+\textbf{Métricas adicionais:}
+\begin{itemize}
+  \item ICC do GLMM:
+        $\hat\rho = \hat\sigma^2_\alpha /
+        (\hat\sigma^2_\alpha + \pi^2/6)$;
+  \item diferença entre erros-padrão clássicos e clusterizados em $M_1$
+        (sensibilidade da inferência à correlação intra-firma).
+\end{itemize}
+
+% =============================================================
+\paragraph{Regra de ouro de comparabilidade.}
+\label{par:regra-ouro}
+
+Toda comparação numérica respeita quatro condições simultâneas:
+\begin{enumerate}
+  \item mesma variável resposta, na mesma escala;
+  \item mesmas observações no treino e no teste;
+  \item mesma partição entre modelos concorrentes;
+  \item compatibilidade entre o critério de seleção e a classe do modelo
+        (AIC apenas entre GLMs; QIC apenas entre GEEs; AIC condicional
+        apenas entre GLMMs).
+\end{enumerate}
+\section{Análise Exploratória}
+
+\subsection{Tabela descritiva}
+
+Estatísticas da amostra empresa-ano (2018--2024) estão em
+
+
+\texttt{outputs/tabelas/tabela\_descritiva.csv}. Espera-se observar $DY$ com
+mediana inferior à média e assimetria positiva acentuada, variabilidade
+considerável em ROE, $D\!L/EBITDA$ e $FCO/AT$, e presença de outliers contábeis
+típicos do mercado brasileiro.
+
+\subsection{Distribuição da resposta}
+
+O histograma e a densidade empírica de $DY$ (Figura~\ref{fig:dist}) evidenciam
+assimetria à direita compatível com a família Gamma. Um QQ-plot contra a Gamma
+ajustada por máxima verossimilhança avalia essa hipótese de forma direta
+(Cancho, 2026, \emph{Modelos Gama e Gaussiano Inverso}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.9\textwidth]{outputs/figuras/dist_dy.png}
+\caption{Distribuição empírica do \textit{Dividend Yield}.}
+\label{fig:dist}
+\end{figure}
+
+\subsection{Relações com preditoras e colinearidade}
+
+Dispersões bivariadas e matriz de correlação (Figura~\ref{fig:disp}) permitem
+verificar relações aproximadamente lineares em $\log(\mu)$ e identificar
+multicolinearidade.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.9\textwidth]{outputs/figuras/dispersao_preditoras.png}
+\caption{Relação entre $DY$ e cada preditora.}
+\label{fig:disp}
+\end{figure}
+
+\subsection{Dimensão temporal}
+
+Três diagnósticos temporais são conduzidos:
+(i) \textbf{DY médio por ano} (Figura~\ref{fig:dy_ano}), que identifica choques
+macro comuns e justifica as dummies de ano;
+(ii) \textbf{trajetórias individuais} de firmas selecionadas, que visualizam a
+persistência de $\alpha_i$ e motivam o intercepto aleatório do GLMM;
+(iii) \textbf{ACF dos resíduos} do GLM Gamma(log) com $\texttt{factor(ANO)}$, que
+fornece evidência empírica para a estrutura AR(1) no GEE.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.9\textwidth]{outputs/figuras/dy_por_ano.png}
+\caption{Média e intervalo de confiança do DY por ano.}
+\label{fig:dy_ano}
+\end{figure}
+
+\section{Resultados Preliminares}
+
+As tabelas e figuras descritivas desta entrega provêm do painel sintético
+ilustrativo descrito em Material e Métodos; os itens abaixo são as hipóteses a
+testar na Etapa 3 sobre a base efetiva CVM/B3.
+\begin{itemize}
+  \item $M_1$ (Gamma log + dummies de ano + SE cluster) fornece inferência robusta
+        e ajuste superior a $M_2$;
+  \item $M_4$ (GEE AR(1)) apresenta QIC menor que estruturas mais simples,
+        indicando dependência serial intra-firma relevante;
+  \item $M_5$ (GLMM) estima $\hat\sigma^2_\alpha > 0$, confirmando heterogeneidade
+        não observada, com ICC reportado;
+  \item validação rolling-origin fornece RMSE/MAE estáveis, com desempenho
+        preditivo de $M_4$ comparável ao de $M_5$ e superior ao de $M_1$ isolado.
+\end{itemize}
+
+\section{Discussão e Limitações}
+
+\begin{enumerate}
+  \item \textbf{Endogeneidade dinâmica:} mesmo com $X_{i,t-1}$, a política de
+        \emph{payout} e as covariáveis podem ser co-determinadas por choques
+        persistentes.
+  \item \textbf{Survivorship:} firmas abrem e fecham capital dentro da janela; o
+        painel é intencionalmente desbalanceado.
+  \item \textbf{Seleção amostral:} condicionar em $DY_{it} > 0$ é escolha
+        substantiva; uma extensão natural seria um modelo \emph{hurdle} com
+        componente binomial.
+  \item \textbf{Escopo disciplinar:} as extensões GEE e GLMM estão fora do material
+        das aulas; a inclusão é justificada pela estrutura de painel do objeto e
+        explicitamente fundamentada na literatura especializada.
+\end{enumerate}
+
+\section{Conclusão}
+
+A Entrega 2 consolida uma base empresa-ano da B3, caracteriza empiricamente a
+resposta e as preditoras, fundamenta a escolha da família Gamma com ligação
+logarítmica e reconhece a estrutura de painel. O núcleo da modelagem
+($M_1$--$M_3$) permanece dentro do escopo da disciplina; as extensões
+($M_4$--$M_5$) são apresentadas como complementares, com bibliografia própria e
+enquadramento explícito. O plano de validação distingue claramente o que é
+disciplinar do que é estendido.
+
+\begin{thebibliography}{99}
+
+\bibitem{cancho_gama} Cancho, V. G. (2026).
+\emph{Modelos de regressão para respostas contínuas, positivas e assimétricas:
+modelos gama e gaussiano inverso com ligação logarítmica}. ICMC-USP.
+
+\bibitem{cancho_inf} Cancho, V. G. (2026).
+\emph{Inferência em Modelos Lineares Generalizados}. ICMC-USP.
+
+\bibitem{cancho_dev} Cancho, V. G. (2026).
+\emph{Função Desvio em Modelos Lineares Generalizados}. ICMC-USP.
+
+\bibitem{cancho_sel} Cancho, V. G. (2026).
+\emph{Seleção de modelos em modelos lineares generalizados}. ICMC-USP.
+
+\bibitem{cancho_mtcars} Cancho, V. G. (2026).
+\emph{Modelos Normal, Gama e Gaussiano Inverso com \texttt{mtcars}}. ICMC-USP.
+
+\bibitem{mccullagh} McCullagh, P., \& Nelder, J. A. (1989).
+\emph{Generalized Linear Models} (2nd ed.). Chapman and Hall/CRC.
+
+\bibitem{dunn1996} Dunn, P. K., \& Smyth, G. K. (1996).
+Randomized Quantile Residuals.
+\emph{Journal of Computational and Graphical Statistics}, 5(3), 236--244.
+
+\bibitem{dunn2018} Dunn, P. K., \& Smyth, G. K. (2018).
+\emph{Generalized Linear Models With Examples in R}. Springer.
+
+\bibitem{lintner} Lintner, J. (1956).
+Distribution of Incomes of Corporations Among Dividends, Retained Earnings, and
+Taxes. \emph{The American Economic Review}, 46(2), 97--113.
+
+\bibitem{fama} Fama, E. F., \& French, K. R. (2001).
+Disappearing dividends: changing firm characteristics or lower propensity to pay?
+\emph{Journal of Financial Economics}, 60(1), 3--43.
+
+% ---- Extensões fora do escopo disciplinar ----
+
+\bibitem{liang1986} Liang, K.-Y., \& Zeger, S. L. (1986).
+Longitudinal data analysis using generalized linear models.
+\emph{Biometrika}, 73(1), 13--22.
+[GEE --- Extensão 1]
+
+\bibitem{breslow1993} Breslow, N. E., \& Clayton, D. G. (1993).
+Approximate inference in generalized linear mixed models.
+\emph{Journal of the American Statistical Association}, 88(421), 9--25.
+[GLMM --- Extensão 2]
+
+\bibitem{white1980} White, H. (1980).
+A heteroskedasticity-consistent covariance matrix estimator and a direct test for
+heteroskedasticity. \emph{Econometrica}, 48(4), 817--838.
+[SEs robustos]
+
+\bibitem{pan2001} Pan, W. (2001).
+Akaike's information criterion in generalized estimating equations.
+\emph{Biometrics}, 57(1), 120--125.
+[QIC]
+
+\bibitem{snijders1999} Snijders, T. A. B., \& Bosker, R. J. (1999).
+\emph{Multilevel Analysis: An Introduction to Basic and Advanced Multilevel
+Modeling}. Sage. [ICC]
+
+\bibitem{cameron2015} Cameron, A. C., \& Miller, D. L. (2015).
+A practitioner's guide to cluster-robust inference.
+\emph{Journal of Human Resources}, 50(2), 317--372.
+[Clusters]
+
+\bibitem{bergmeir2018} Bergmeir, C., Hyndman, R. J., \& Koo, B. (2018).
+A note on the validity of cross-validation for evaluating autoregressive time
+series prediction. \emph{Computational Statistics \& Data Analysis}, 120, 70--83.
+[Rolling-origin]
+
+\bibitem{halekoh2006} Halekoh, U., Højsgaard, S., \& Yan, J. (2006).
+The R Package \texttt{geepack} for Generalized Estimating Equations.
+\emph{Journal of Statistical Software}, 15(2), 1--11.
+[Implementação]
+
+\bibitem{brooks2017} Brooks, M. E., Kristensen, K., van Benthem, K. J.,
+Magnusson, A., Berg, C. W., Nielsen, A., Skaug, H. J., Mächler, M., \&
+Bolker, B. M. (2017).
+\texttt{glmmTMB} Balances Speed and Flexibility Among Packages for Zero-inflated
+Generalized Linear Mixed Modeling. \emph{The R Journal}, 9(2), 378--400.
+[Implementação]
+
+\end{thebibliography}
+
+\end{document}

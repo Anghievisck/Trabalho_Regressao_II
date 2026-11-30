@@ -1,0 +1,296 @@
+\documentclass[10pt,aspectratio=169]{beamer}
+% Apresentação (15 min) + slides de apoio para a arguição (5 min)
+\usetheme{metropolis}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{booktabs,xspace,amsmath}
+\graphicspath{{../outputs/figuras/}}
+\input{../outputs/tabelas/numeros.tex}
+\newcommand{\tab}[1]{\input{../outputs/tabelas/#1}}
+\newcommand{\DY}{\mathrm{DY}}
+\definecolor{azul}{HTML}{2a6f97}
+\definecolor{laranja}{HTML}{c8553d}
+\setbeamercolor{frametitle}{bg=azul}
+\setbeamercolor{progress bar}{fg=laranja}
+\setbeamercolor{alerted text}{fg=laranja}
+
+\title{Determinantes do \textit{dividend yield} na B3}
+\subtitle{Um modelo de transição Gama para um painel de empresas (2018--2024)}
+\author{Pedro Luís Anghievisck}
+\institute{SME0823 -- Modelos de Regressão e Aprendizado Supervisionado II -- ICMC-USP}
+\date{Novembro de 2026}
+
+\begin{document}
+\maketitle
+
+% ---------------------------------------------------------------- 1 min
+\begin{frame}{Pergunta de pesquisa}
+\begin{itemize}
+  \item \textbf{DY} = proventos (dividendos + JCP) no ano $t$ / preço no fim de $t-1$
+  \item \alert{Em que medida} rentabilidade, endividamento, margem, tamanho, caixa e
+        governança, observados em $t-1$, explicam o DY esperado das empresas
+        \textbf{pagadoras} não financeiras da B3?
+  \item Relevância: renda de milhões de investidores pessoa física; dividendo mínimo
+        obrigatório (Lei 6.404); JCP; segmentos de governança
+  \item Literatura: suavização de \alert{Lintner (1956)}, ciclo de vida (DeAngelo et
+        al., 2006), agência (La Porta et al., 2000); Brasil: Forti et al.\ (2015)
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 1.5 min
+\begin{frame}{Dados: somente fontes públicas}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\begin{itemize}\small
+  \item \textbf{CVM}: DFP (balanço, DRE, DFC) e FCA (setor, segmento, tickers)
+  \item \textbf{Cotações e proventos} diários por ticker
+  \item \textbf{BCB/SGS}: Selic
+  \item Unidade: \textbf{firma-ano}; preditoras \textbf{defasadas} ($X_{t-1}$)
+  \item \nObs obs.\ de \nFirmas firmas; \alert{painel temporal}
+\end{itemize}
+\end{column}
+\begin{column}{0.5\textwidth}
+\scriptsize
+\resizebox{\textwidth}{!}{\tab{fluxo_amostra.tex}}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 1.5 min
+\begin{frame}{Por que MLG Gama com ligação log?}
+\begin{columns}[c]
+\begin{column}{0.52\textwidth}
+\includegraphics[width=\textwidth]{media_variancia.png}
+\end{column}
+\begin{column}{0.45\textwidth}
+\begin{itemize}\small
+  \item DY contínuo, positivo, assimetria \dyAssim
+  \item $\log s^2$ contra $\log \bar y$: inclinação \alert{\mvSlope} (IC95\% \mvLi--\mvLs)
+        $\Rightarrow V(\mu)=\mu^2$
+  \item Ligação log: $\mu>0$ e efeitos \textbf{multiplicativos}, ou seja, $e^\beta$ é uma
+        razão de médias
+  \item Concorrentes: Normal (log) e Normal inversa (log)
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 2 min
+\begin{frame}{O problema: dados temporais e um MLG que supõe independência}
+\begin{itemize}
+  \item A mesma firma aparece em vários anos: há \textbf{persistência} e choques comuns (2020)
+  \item MLG estático: resíduos da mesma firma em $t$ e $t-1$ com correlação
+        \alert{\rhoEst} (DW = \dwEst)
+  \item \textbf{Solução usando só MLGs: modelo de transição} (Zeger \& Qaqish, 1988)
+\end{itemize}
+\[
+\log\mu_{it}=\beta_0+\mathbf{x}_{i,t-1}^\top\boldsymbol\beta
++\gamma_1\underbrace{\log\DY_{i,t-1}}_{\text{histórico}}
++\gamma_2 N_{i,t-1}+\gamma_3 S_{i,t-1}
+\]
+\begin{itemize}
+  \item Dado o passado, há independência condicional, e a verossimilhança é
+        $\prod_{i,t} f(y_{it}\mid\mathcal F_{i,t-1})$: uma \textbf{verossimilhança
+        parcial} com a forma de um MLG (Kedem \& Fokianos, 2002)
+  \item É o modelo de ajustamento parcial de Lintner escrito como MLG
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 1.5 min
+\begin{frame}{Validação: treinar no passado, validar no futuro}
+\begin{itemize}
+  \item ``Séries temporais: treinamento anterior e validação futura'' (Cancho, 2026, p.~53)
+  \item \textbf{Treino 2018--2023} (\nTreino obs.): toda a seleção
+  \begin{itemize}
+    \item \textbf{Rolling-origin}: 2018--21 $\to$ 2022; 2018--22 $\to$ 2023 (critério principal)
+    \item CV de 10 dobras \textbf{agrupada por firma} (complementar)
+  \end{itemize}
+  \item \textbf{Holdout 2024} (\nHoldout obs.): usado uma única vez
+  \item Regra fixada \emph{a priori}: menor deviance RO com a \alert{regra de 1 EP}
+  \item Métricas: deviance Gama, RMSE, MAE, log-score, calibração, cobertura
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 2 min
+\begin{frame}{Comparação de \nCandidatos modelos candidatos}
+\centering
+\resizebox{\textwidth}{!}{\tab{comparacao_candidatos.tex}}
+\vspace{4pt}
+\begin{itemize}\small
+  \item Transição: $F=\Ftrans$ ($p$ \pFtrans); RO \roEstatico $\to$ \roTum. Ordem~2
+        desnecessária ($p=\pFordem$). A Selic piora (\roTtres).
+  \item \alert{\nomeFinal}: o mais parcimonioso a 1~EP do mínimo, com o menor BIC e a menor CV agrupada
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 2 min
+\begin{frame}{Modelo final: efeitos multiplicativos na média}
+\begin{columns}[c]
+\begin{column}{0.55\textwidth}
+\includegraphics[width=\textwidth]{razoes_medias.png}
+\end{column}
+\begin{column}{0.43\textwidth}
+\begin{itemize}\small
+  \item \textbf{Histórico}: elasticidade \alert{\betaLDY} (IC \betaLDYLi--\betaLDYLs);
+        DY anterior $\times2$ $\Rightarrow$ +\efDobroLDY\%
+  \item \textbf{Margem}: +1 DP $\Rightarrow$ +\efMargemDP\% (evidência moderada)
+  \item \textbf{Novo Mercado}: \alert{$-$\pctNM\%} contra o Tradicional (IC \rmNMLi--\rmNMLs)
+  \item ROE, DL/AT, tamanho, FCO: \textbf{nada a acrescentar} dado o passado
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 1.5 min
+\begin{frame}{Diagnóstico: a dependência serial some}
+\begin{columns}[c]
+\begin{column}{0.55\textwidth}
+\includegraphics[width=\textwidth]{residuos_serial.png}
+\end{column}
+\begin{column}{0.43\textwidth}
+\begin{itemize}\small
+  \item $\hat\rho$: \rhoEst $\to$ \alert{\rhoFin} (IC \rhoFinLi; \rhoFinLs), DW \dwEst $\to$ \dwFin
+  \item Ligação log: Pregibon $p=\linkP$
+  \item $|r_P|$ plano: sustenta $V(\mu)=\mu^2$
+  \item Cook: retirar \nCook pontos preserva os sinais
+  \item \textbf{Atenção}: cauda superior mais pesada que a Gama (\envelope\% fora do envelope)
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------- 1.5 min
+\begin{frame}{Fora da amostra: holdout 2024}
+\centering
+\resizebox{0.95\textwidth}{!}{\tab{holdout_2024.tex}}
+\vspace{4pt}
+\begin{itemize}\small
+  \item MAE: \hoMAENulo (nulo) e \hoMAEEst (estático) $\to$ \alert{\hoMAEFinal~p.p.};
+        contra o ingênuo ``DY de 2023'', RMSE \ingRMSE $\to$ \ingRMSEfin
+  \item Calibração na média $\bar y/\bar{\hat\mu}=\hoCalibRazao$; intervalos de 90\%/95\%
+        cobrem \cobNoventa\%/\cobNoventaCinco\%
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 1.5 min
+\begin{frame}{Trade-off viés-variância (observado)}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+\includegraphics[width=\textwidth]{vies_variancia_escada.png}
+\end{column}
+\begin{column}{0.5\textwidth}
+\includegraphics[width=\textwidth]{vies_variancia_bootstrap.png}
+\end{column}
+\end{columns}
+\small
+A deviance de treino sempre cai; a de validação tem mínimo em T1/\nomeFinal. Bootstrap por
+firma: variância \bvVarFinal $\to$ \alert{\bvVarTcinco}$\times10^{-4}$ (\bvRazao$\times$),
+sem ganho de viés. Resposta ruidosa ($\hat\nu\approx\formaMV$): a flexibilidade só
+acrescenta variância.
+\end{frame}
+
+% ---------------------------------------------------------------- 1 min
+\begin{frame}{Limitações}
+\begin{itemize}
+  \item \textbf{Sobrevivência}: só tickers ainda negociados têm cotações
+  \item \textbf{Seleção pela resposta} (DY $>0$): cerca de 1/3 das firmas-ano não paga.
+        Próximo passo: modelo de duas partes (Binomial + Gama), ainda dentro dos MLGs
+  \item \textbf{Cauda} mais pesada que a Gama: afeta os intervalos mais do que a média
+  \item \textbf{Quebras estruturais}: no teste de estresse de 2021 o histórico engana
+        (deviance \esDevFinal contra \esDevCum)
+  \item Associações condicionais, não efeitos causais (endogeneidade dinâmica)
+\end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------- 1 min
+\begin{frame}{Conclusões}
+\begin{itemize}
+  \item O DY é explicado sobretudo pelo \alert{histórico da própria firma}
+        (elasticidade \betaLDY), pela \textbf{margem} e pelo \textbf{segmento} (Novo Mercado $-$\pctNM\%)
+  \item Rentabilidade, endividamento, tamanho e caixa não acrescentam informação dado o passado
+  \item Um \textbf{MLG Gama de transição} trata a estrutura temporal sem sair da classe dos MLGs:
+        remove a correlação serial, calibra bem e vence os modelos estáticos e os mais flexíveis
+  \item Tudo reproduzível: \texttt{Rscript src/run\_all.r}
+\end{itemize}
+\end{frame}
+
+\begin{frame}[standout]
+Obrigado!\\[6pt]
+\normalsize Perguntas?
+\end{frame}
+
+% =================================================================
+%  SLIDES DE APOIO (arguição, 5 min)
+% =================================================================
+\appendix
+\begin{frame}{Apoio 1 --- Por que não GEE ou GLMM?}
+\begin{itemize}\small
+  \item O escopo do trabalho é o \textbf{MLG}. O modelo de transição mantém a mesma
+        verossimilhança, IRLS, deviance, AIC/BIC e resíduos vistos na disciplina
+  \item A suposição-chave (independência \emph{condicional} ao passado) é
+        \textbf{verificável}: $\hat\rho$ residual \rhoFin, $p=\pRhoFin$
+  \item EP robustos por firma ficam entre \razaoEPmin e \razaoEPmax$\times$ os do modelo:
+        pouca dependência remanescente
+  \item Diferença de interpretação: o efeito é \emph{condicional ao histórico}, não marginal
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Apoio 2 --- Por que não \texttt{factor(ANO)}? E a Selic?}
+\begin{itemize}\small
+  \item Efeito de ano não é estimável para um ano novo: não serve para previsão
+  \item Selic$_{t-1}$ é conhecida em $t$, mas foi estimada com 4--5 valores distintos
+        (\selicMin\% a \selicMax\%): alta variância e extrapolação ruim (RO \roTtres contra \roFinal)
+  \item Na sensibilidade, \texttt{factor(ANO)} absorve o choque de 2020 e \textbf{não altera}
+        os demais efeitos
+\end{itemize}
+\centering\tiny
+\resizebox{0.9\textwidth}{!}{\tab{sensibilidade.tex}}
+\end{frame}
+
+\begin{frame}{Apoio 3 --- Interpretando as indicadoras}
+\begin{itemize}\small
+  \item Como $\ell=\log\DY_{t-1}$, o coeficiente de ``não pagou'' compara com
+        $\DY_{t-1}=100\%$ ($\ell=0$): \textbf{não é} o contraste de interesse
+  \item Contra uma pagadora mediana (\dyMedAnt\%):
+        $\exp\{\hat\gamma_2-\hat\gamma_1\log(\text{\dyMedAnt}\%)\}$ = \rmNPmed (IC \rmNPmedLi--\rmNPmedLs), via método delta
+  \item Leitura: quem volta a pagar paga como uma pagadora modesta
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Apoio 4 --- Família e dispersão}
+\centering\small
+\resizebox{0.9\textwidth}{!}{\tab{comparacao_familias.tex}}
+\begin{itemize}\small
+  \item MAE parecido nas três famílias: a média condicional é semelhante
+  \item O log-score (regra própria) separa as famílias: a Gama descreve a distribuição
+  \item $\hat\phi_P=\phiP$ contra $\hat\phi_D=\phiD$ contra $\hat\phi_{MV}=\phiMV$: poucos $y\gg\hat\mu$
+        inflam Pearson; usamos o de MV para resíduos quantílicos e intervalos
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Apoio 5 --- Por que o 2021 ficou fora da seleção?}
+\begin{itemize}\small
+  \item O plano da Entrega~2 fixou origens a partir de 2018--2021 (testes 2022, 2023, 2024)
+  \item A origem 2021 (treino com só 3 anos, um deles a COVID) foi reportada como
+        \textbf{teste de estresse}: o modelo de transição piora em deviance
+        (\esDevFinal contra \esDevCum), mas ainda tem menor MAE (\esMAEFinal contra \esMAECum)
+  \item Mensagem honesta: após choques, o histórico recente é um mau guia
+\end{itemize}
+\centering\scriptsize
+\tab{estresse_2021.tex}
+\end{frame}
+
+\begin{frame}{Apoio 6 --- Diagnóstico completo}
+\centering
+\includegraphics[height=0.82\textheight]{diagnosticos_modelo_final.png}
+\end{frame}
+
+\begin{frame}{Apoio 7 --- Calibração no holdout}
+\centering
+\includegraphics[width=\textwidth]{calibracao_holdout.png}
+\small Inclinação \calSlope (IC \calSlopeLi--\calSlopeLs). O intervalo de 50\% cobre
+\cobCinquenta\%: a distribuição preditiva é um pouco dispersa no centro.
+\end{frame}
+
+\end{document}

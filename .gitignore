@@ -4,4 +4,14 @@
 *.log
 *.out
 *.synctex.gz
-temp/**
+# Dados brutos baixados pelos scripts (reprodutíveis via src/01_coleta_dados.r)
+data/raw/cvm/
+data/raw/yahoo/
+*.toc
+*.nav
+*.snm
+*.vrb
+
+# Pacotes de envio ao Classroom (regeráveis a partir do repositório)
+/Entrega3.zip
+/Entrega4.zip

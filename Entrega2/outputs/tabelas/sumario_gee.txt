@@ -1,0 +1,35 @@
+
+Call:
+geepack::geeglm(formula = DY ~ ROE_lag1 + DIV_LIQ_EBITDA_lag1 + 
+    MARGEM_LIQ_lag1 + TAMANHO_lag1 + GOVERNANCA + FCO_AT_lag1 + 
+    factor(ANO), family = Gamma(link = "log"), data = treino_gee, 
+    id = CNPJ_CIA, corstr = "ar1")
+
+ Coefficients:
+                         Estimate    Std.err      Wald Pr(>|W|)    
+(Intercept)             1.179e+00  5.912e-07 3.976e+12   <2e-16 ***
+ROE_lag1                2.018e-01  9.089e-07 4.932e+10   <2e-16 ***
+DIV_LIQ_EBITDA_lag1     4.501e-03  3.450e-08 1.702e+10   <2e-16 ***
+MARGEM_LIQ_lag1        -2.175e-01  3.251e-06 4.476e+09   <2e-16 ***
+TAMANHO_lag1            1.239e-02  4.426e-08 7.844e+10   <2e-16 ***
+GOVERNANCANível 1      -2.118e-01  2.314e-08 8.374e+13   <2e-16 ***
+GOVERNANCANível 2      -7.271e-02  3.097e-07 5.511e+10   <2e-16 ***
+GOVERNANCANovo Mercado -1.331e-01  3.589e-07 1.376e+11   <2e-16 ***
+FCO_AT_lag1            -1.933e-01  3.038e-06 4.048e+09   <2e-16 ***
+factor(ANO)2020        -3.802e-01  2.126e-08 3.198e+14   <2e-16 ***
+factor(ANO)2021         1.395e-01  5.364e-08 6.760e+12   <2e-16 ***
+factor(ANO)2022         7.237e-02  1.693e-07 1.828e+11   <2e-16 ***
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+Correlation structure = ar1 
+Estimated Scale Parameters:
+
+            Estimate   Std.err
+(Intercept)   0.4429 1.019e-08
+  Link = identity 
+
+Estimated Correlation Parameters:
+      Estimate   Std.err
+alpha   0.2843 8.989e-08
+Number of clusters:   1  Maximum cluster size: 800 

@@ -1,0 +1,17 @@
+Stepwise AIC:
+DY ~ MARGEM_lag1 + FCO_AT_lag1 + GOVERNANCA + SETOR_MACRO + LDY_ant + NAO_PAGOU_ant + SEM_INFO_ant
+  passo           acao  criterio
+1     0         início -2942.151
+2     1     - ROE_lag1 -2943.849
+3     2   - DL_AT_lag1 -2944.349
+4     3 - TAMANHO_lag1 -2945.221
+
+Stepwise BIC:
+DY ~ MARGEM_lag1 + GOVERNANCA + LDY_ant + NAO_PAGOU_ant + SEM_INFO_ant
+  passo           acao  criterio
+1     0         início -2864.093
+2     1  - SETOR_MACRO -2877.355
+3     2     - ROE_lag1 -2883.816
+4     3   - DL_AT_lag1 -2889.601
+5     4 - TAMANHO_lag1 -2894.814
+6     5  - FCO_AT_lag1 -2899.173

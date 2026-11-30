@@ -1,0 +1,34 @@
+ Family: Gamma  ( log )
+Formula:          
+DY ~ ROE_lag1 + DIV_LIQ_EBITDA_lag1 + MARGEM_LIQ_lag1 + TAMANHO_lag1 +  
+    GOVERNANCA + FCO_AT_lag1 + factor(ANO) + (1 | CNPJ_CIA)
+Data: treino
+
+      AIC       BIC    logLik -2*log(L)  df.resid 
+     3170      3236     -1571      3142       786 
+
+Random effects:
+
+Conditional model:
+ Groups   Name        Variance Std.Dev.
+ CNPJ_CIA (Intercept) 0.159    0.398   
+Number of obs: 800, groups:  CNPJ_CIA, 200
+
+Dispersion estimate for Gamma family (sigma^2): 0.257 
+
+Conditional model:
+                       Estimate Std. Error z value Pr(>|z|)    
+(Intercept)             1.11881    0.25279    4.43  9.6e-06 ***
+ROE_lag1               -0.01921    0.26300   -0.07   0.9418    
+DIV_LIQ_EBITDA_lag1     0.00566    0.00816    0.69   0.4885    
+MARGEM_LIQ_lag1        -0.11888    0.65032   -0.18   0.8550    
+TAMANHO_lag1            0.01121    0.01594    0.70   0.4819    
+GOVERNANCANível 1      -0.17138    0.09478   -1.81   0.0706 .  
+GOVERNANCANível 2      -0.06376    0.10900   -0.58   0.5586    
+GOVERNANCANovo Mercado -0.10633    0.08175   -1.30   0.1934    
+FCO_AT_lag1            -0.17809    0.41024   -0.43   0.6642    
+factor(ANO)2020        -0.39155    0.05189   -7.55  4.5e-14 ***
+factor(ANO)2021         0.15904    0.05245    3.03   0.0024 ** 
+factor(ANO)2022         0.06768    0.05214    1.30   0.1943    
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1

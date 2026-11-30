@@ -1,0 +1,15 @@
+Analysis of Deviance Table
+
+Model 1: DY ~ ROE_lag1 + DL_AT_lag1 + MARGEM_lag1 + TAMANHO_lag1 + FCO_AT_lag1 + 
+    GOVERNANCA + SETOR_MACRO
+Model 2: DY ~ ROE_lag1 + DL_AT_lag1 + MARGEM_lag1 + TAMANHO_lag1 + FCO_AT_lag1 + 
+    GOVERNANCA + SETOR_MACRO + LDY_ant + NAO_PAGOU_ant + SEM_INFO_ant
+Model 3: DY ~ ROE_lag1 + DL_AT_lag1 + MARGEM_lag1 + TAMANHO_lag1 + FCO_AT_lag1 + 
+    GOVERNANCA + SETOR_MACRO + LDY_ant + NAO_PAGOU_ant + SEM_INFO_ant + 
+    LDY_ant2 + NAO_PAGOU_ant2 + SEM_INFO_ant2
+  Resid. Df Resid. Dev Df Deviance       F    Pr(>F)    
+1       716     700.07                                  
+2       713     642.56  3   57.517 11.2142 3.393e-07 ***
+3       710     638.35  3    4.204  0.8196    0.4832    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1

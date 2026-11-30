@@ -1,0 +1,26 @@
+
+Call:
+glm(formula = FORM_FINAL, family = Gamma(link = "log"), data = treino, 
+    start = coef(ajustar(FORM_FINAL, gam, treino)))
+
+Coefficients:
+                       Estimate Std. Error t value Pr(>|t|)    
+(Intercept)            -1.69122    0.19945  -8.480  < 2e-16 ***
+MARGEM_lag1             0.43263    0.21465   2.015  0.04423 *  
+GOVERNANCANível 1      -0.10428    0.18263  -0.571  0.56817    
+GOVERNANCANível 2      -0.06926    0.17874  -0.387  0.69852    
+GOVERNANCANovo Mercado -0.37726    0.12114  -3.114  0.00192 ** 
+LDY_ant                 0.32433    0.05016   6.466 1.86e-10 ***
+NAO_PAGOU_ant          -1.29248    0.25155  -5.138 3.58e-07 ***
+SEM_INFO_ant           -1.52082    0.28962  -5.251 1.99e-07 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+(Dispersion parameter for Gamma family taken to be 1.5878)
+
+    Null deviance: 799.03  on 728  degrees of freedom
+Residual deviance: 656.36  on 721  degrees of freedom
+AIC: -2940.5
+
+Number of Fisher Scoring iterations: 1
+

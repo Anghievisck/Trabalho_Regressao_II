@@ -1,0 +1,781 @@
+\documentclass[11pt,a4paper]{article}
+% =====================================================================
+%  Artigo final — SME0823 (Entrega 4)
+%  Todos os números citados vêm de ../outputs/tabelas/numeros.tex,
+%  gerado por src/08_numeros_latex.r; tabelas e figuras vêm de outputs/.
+% =====================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{xspace}
+\usepackage{caption}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage[round]{natbib}
+\usepackage{xcolor}
+\usepackage[top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=green!40!black,urlcolor=blue!60!black]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{3pt}
+\graphicspath{{../outputs/figuras/}}
+\input{../outputs/tabelas/numeros.tex}
+\newcommand{\tab}[1]{\input{../outputs/tabelas/#1}}
+\newcommand{\DY}{\mathrm{DY}}
+
+\title{\textbf{Determinantes do \textit{dividend yield} na B3:\\
+um modelo de transição Gama para um painel de empresas (2018--2024)}}
+\author{Pedro Luís Anghievisck\\
+\small SME0823 -- Modelos de Regressão e Aprendizado Supervisionado II\\
+\small Instituto de Ciências Matemáticas e de Computação -- USP}
+\date{Novembro de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Investigamos em que medida rentabilidade, endividamento, margem, tamanho,
+geração de caixa e governança explicam a magnitude do \textit{dividend yield} (DY) de
+empresas não financeiras pagadoras de proventos da B3. A base, construída com dados
+públicos (CVM, Banco Central e cotações de mercado), contém \nObs observações
+firma-ano de \nFirmas empresas (2018--2024). Como o DY é positivo e assimétrico, com
+relação média--variância de inclinação \mvSlope em escala log-log, adotamos um MLG
+Gama com ligação logarítmica. A dependência temporal do painel foi tratada dentro da
+classe dos MLGs por um \emph{modelo de transição}, com o histórico de proventos da
+firma como covariável, o que reduz a correlação serial dos resíduos de \rhoEst para
+\rhoFin. A seleção usou AIC, BIC e validação \textit{rolling-origin}; 2024 foi
+reservado como teste final. O modelo selecionado contém margem líquida, governança e
+o histórico de DY. Um aumento de 1\% no DY anterior eleva o DY esperado em cerca de
+\betaLDY\%; firmas do Novo Mercado pagam, em média, \pctNM\% menos que as do segmento
+tradicional; e +1 desvio-padrão de margem associa-se a +\efMargemDP\% no DY esperado.
+ROE, endividamento, tamanho e fluxo de caixa não acrescentam informação após
+condicionar no passado. Fora da amostra, o erro absoluto médio cai \ganhoMAE\% em
+relação ao modelo nulo, e modelos mais flexíveis só aumentam a variância de
+estimação, ilustrando o \textit{trade-off} viés-variância.
+
+\medskip
+\noindent\textbf{Palavras-chave:} dividend yield; modelos lineares generalizados;
+distribuição Gama; modelo de transição; validação temporal.
+\end{abstract}
+
+% =====================================================================
+\section{Introdução}
+% =====================================================================
+
+A política de dividendos é um dos temas centrais de finanças corporativas. Na
+formulação de \citet{miller1961}, em mercados perfeitos ela seria irrelevante para o
+valor da firma, mas impostos, assimetria de informação e conflitos de agência tornam
+a decisão de distribuir lucros informativa e relevante \citep{jensen1986,laporta2000}.
+Empiricamente, o trabalho clássico de \citet{lintner1956} mostrou que gestores
+\emph{suavizam} os dividendos: ajustam parcialmente o pagamento corrente em direção a
+uma meta proporcional ao lucro, de modo que o dividendo de um ano depende fortemente
+do anterior. Estudos posteriores associam a propensão a pagar a rentabilidade,
+tamanho, oportunidades de crescimento e maturidade da firma
+\citep{fama2001,deangelo2006}.
+
+No Brasil, o tema tem características próprias: a Lei 6.404/1976 impõe um dividendo
+mínimo obrigatório \citep{lei6404}, os juros sobre capital próprio (JCP) permitem
+distribuir resultado com benefício fiscal \citep{lei9249} e os segmentos especiais de
+listagem da B3 (Nível~1, Nível~2 e Novo Mercado) exigem padrões crescentes de
+governança. \citet{forti2015} estudaram os determinantes do pagamento de dividendos
+no Brasil entre 1995 e 2011 e encontraram relação negativa entre alavancagem,
+investimento, risco e \textit{tag along} de 100\% com os dividendos pagos.
+
+Este trabalho estuda a \emph{magnitude} do \textit{dividend yield} (DY = proventos do
+ano divididos pelo preço no fim do ano anterior) das empresas que pagam proventos.
+A pergunta de pesquisa é: \emph{em que medida indicadores de rentabilidade,
+endividamento, margem, tamanho, geração de caixa e governança, observados no ano
+anterior, explicam o DY esperado das companhias não financeiras da B3?}
+
+Do ponto de vista estatístico, o DY é contínuo, estritamente positivo, fortemente
+assimétrico e com variância que cresce com a média: o terreno natural dos Modelos
+Lineares Generalizados (MLG) com resposta Gama \citep{nelder1972,mccullagh1989,dunn2018}.
+A dificuldade é que os dados formam um \emph{painel}, isto é, a mesma firma é
+observada em vários anos. O MLG supõe \emph{independência condicional} das
+observações \citep{cancho_politomica}, e o próprio material da disciplina aponta a
+dependência temporal como causa de sobredispersão e de validação otimista
+\citep{cancho_poisson,cancho_selecao}. Nossa contribuição metodológica é tratar essa
+dependência \emph{sem sair da classe dos MLGs}. Usamos um modelo de transição
+(Markov) no qual o histórico da resposta entra como covariável
+\citep{zeger1988,kedem2002,diggle2002}, a validação respeita a ordem do tempo
+\citep{cancho_selecao,bergmeir2018} e o diagnóstico verifica explicitamente se a
+dependência serial residual foi removida. Coincidentemente, o modelo de transição é
+também a tradução probabilística do modelo de ajustamento parcial de
+\citet{lintner1956}.
+
+\textbf{Objetivos.} (i) Construir uma base firma-ano reprodutível a partir de dados
+públicos; (ii) justificar a família e a função de ligação; (iii) comparar modelos
+candidatos por critérios de informação e por desempenho fora da amostra, discutindo
+o \textit{trade-off} viés-variância; (iv) diagnosticar resíduos, dispersão,
+influência e dependência temporal; e (v) interpretar os efeitos como razões de médias.
+
+% =====================================================================
+\section{Material e Métodos}
+% =====================================================================
+
+\subsection{Fontes e preparação dos dados}
+
+Todos os dados são públicos e são obtidos pelo script \texttt{src/01\_coleta\_dados.r}:
+\begin{itemize}[nosep]
+  \item \textbf{CVM -- Demonstrações Financeiras Padronizadas (DFP)}, 2017--2024: ativo
+        total, patrimônio líquido, receita, lucro, EBIT, empréstimos, caixa e fluxo de
+        caixa operacional (contas padronizadas; consolidado quando disponível);
+  \item \textbf{CVM -- Formulário Cadastral (FCA)}, 2018--2024: setor de atividade,
+        segmento de listagem e códigos de negociação;
+  \item \textbf{Cotações e proventos}: série diária de preços (ajustados por
+        desdobramentos) e proventos por data-ex de cada ticker, obtidos no
+        \textit{endpoint} público do Yahoo Finance; para firmas com mais de uma
+        classe de ação, usa-se a mais líquida (\nPapeis firmas com cotação);
+  \item \textbf{Banco Central (SGS, série 432)}: Selic meta no fim de cada ano.
+\end{itemize}
+
+A resposta é $\DY_{it} = \text{proventos}_{it}/P_{i,t-1}$, em que $P_{i,t-1}$ é o
+preço de fechamento do último pregão de $t-1$. As preditoras contábeis entram
+\emph{defasadas} em um ano ($X_{i,t-1}$), o que garante que sejam conhecidas no início
+de $t$ e reduz a simultaneidade entre lucro e distribuição: ROE (lucro/PL),
+DL/AT (dívida líquida/ativo), margem líquida (lucro/receita), tamanho
+($\ln$ ativo) e FCO/AT (fluxo de caixa operacional/ativo). A governança é o segmento
+de listagem em $t$ (Tradicional, Nível~1, Nível~2, Novo Mercado); o macro-setor
+agrupa os setores da CVM em seis categorias.
+
+A Tabela~\ref{tab:fluxo} documenta o fluxo da amostra. Excluímos o setor financeiro
+(estrutura contábil distinta), firmas sem cotação em $t-1$ e papéis com menos de 60
+pregões com negócio em $t-1$, cujas cotações esparsas distorcem o DY. Como na
+proposta, a população é a das firmas \emph{pagadoras}: entre as listadas, de
+\pctZeroMin\% a \pctZeroMax\% das firmas-ano não pagaram proventos, e a decisão de
+pagar fica fora do escopo (ver Seção~\ref{sec:limitacoes}). As preditoras são
+winsorizadas em 1\%/99\% com limites estimados \emph{somente no treino}, evitando
+vazamento de informação \citep{cancho_selecao}. A resposta não é winsorizada.
+
+\begin{table}[H]
+\centering\small
+\caption{Fluxo da amostra (firma-ano). Fonte: \texttt{outputs/tabelas/fluxo\_amostra.csv}.}
+\label{tab:fluxo}
+\tab{fluxo_amostra.tex}
+\end{table}
+
+\subsection{Estrutura temporal e formulação do MLG}
+
+\textbf{Componente aleatório.} Condicionalmente ao histórico
+$\mathcal{F}_{i,t-1}$ da firma (preditoras defasadas e respostas passadas),
+\[
+  Y_{it}\mid\mathcal{F}_{i,t-1} \sim \text{Gama}(\mu_{it},\phi),\qquad
+  \mathrm{E}(Y_{it}\mid\mathcal{F}_{i,t-1})=\mu_{it},\quad
+  \mathrm{Var}(Y_{it}\mid\mathcal{F}_{i,t-1})=\phi\,\mu_{it}^2 .
+\]
+A Gama respeita o suporte $(0,\infty)$ e a assimetria, e sua função de variância
+$V(\mu)=\mu^2$ é sustentada empiricamente pela relação média--variância
+(Seção~\ref{sec:eda}). Normal (com ligação log) e normal inversa ($V(\mu)=\mu^3$) são
+as alternativas concorrentes \citep{cancho_gama}.
+
+\textbf{Componente sistemático e ligação.} Com ligação logarítmica,
+\begin{equation}\label{eq:transicao}
+  \log\mu_{it} = \beta_0 + \mathbf{x}_{i,t-1}^{\top}\boldsymbol\beta
+  + \gamma_1\,\ell_{i,t-1} + \gamma_2\,N_{i,t-1} + \gamma_3\,S_{i,t-1},
+\end{equation}
+em que $\ell_{i,t-1}=\log\DY_{i,t-1}$ se a firma pagou em $t-1$ (e 0 caso contrário),
+$N_{i,t-1}$ indica que a firma estava listada mas \emph{não pagou} em $t-1$ e
+$S_{i,t-1}$ indica que não havia cotação em $t-1$. A ligação log garante $\mu>0$ e dá
+interpretação multiplicativa: $e^{\beta_j}$ é a razão de médias por unidade de $x_j$,
+e $\gamma_1$ é uma elasticidade. Para evitar que pagamentos simbólicos produzam
+$\ell\approx-11$, $\ell$ também é winsorizado no treino.
+
+\textbf{Por que (\ref{eq:transicao}) resolve a dependência usando apenas MLGs.} Num
+modelo de transição, a dependência entre $Y_{it}$ e $Y_{i,t-1}$ é modelada pela
+inclusão do passado na média condicional \citep[cap.~10]{diggle2002}. Se, dado
+$\mathcal{F}_{i,t-1}$, as observações são condicionalmente independentes, a
+verossimilhança do painel fatora-se em
+\[
+  \mathrm{VP}(\boldsymbol\theta)=\prod_i\prod_t f\!\left(y_{it}\mid\mathcal{F}_{i,t-1};\boldsymbol\theta\right),
+\]
+uma \emph{verossimilhança parcial}. Ela tem exatamente a forma da verossimilhança de
+um MLG com covariáveis $(\mathbf{x}_{i,t-1},\ell_{i,t-1},N_{i,t-1},S_{i,t-1})$.
+Assim, estimação por IRLS (\texttt{glm()}), deviance, testes $F$, AIC/BIC e resíduos
+continuam válidos, com teoria assintótica dada por \citet{zeger1988},
+\citet{kedem2002} e \citet{fokianos2004}. A ordem de transição é escolhida por teste
+$F$ entre modelos aninhados, e a suposição de independência condicional é
+\emph{verificada} nos resíduos (Seção~\ref{sec:diag}). Choques comuns a todas as
+firmas num ano podem ser representados por covariáveis conhecidas em $t$; testamos a
+Selic do fim de $t-1$ e, na análise de sensibilidade, efeitos fixos de ano.
+
+\textbf{Estimação e dispersão.} Os parâmetros são estimados por máxima
+verossimilhança (IRLS). Reportamos três estimativas de $\phi$: Pearson ($X^2/(n-p)$) e
+deviance ($D/(n-p)$), usadas como diagnóstico de dispersão \citep{cancho_poisson}, e a
+de máxima verossimilhança, usada sempre que a densidade completa é necessária
+(resíduos quantílicos, log-score e intervalos de predição). Como verificação de
+robustez da inferência, comparamos os erros-padrão do modelo com erros-padrão robustos
+agrupados por firma \citep{white1980,cameron2015}.
+
+\subsection{Modelos candidatos}
+
+A Tabela~\ref{tab:candidatos} lista os candidatos, organizados como uma escada de
+complexidade crescente:
+C0 (nulo); C1 (contábeis); C2 (C1 + governança); C3 (C2 + macro-setor, o modelo
+\emph{estático} mais completo); T1 (C3 + transição de ordem 1); T2 (T1 + ordem 2);
+T3 (T1 + Selic$_{t-1}$); T4 (T1 com \textit{splines} naturais com 3 g.l.\ nas
+contábeis); T5 (\textit{splines} com 6 g.l.\ e interações setor $\times$ contábeis).
+Além disso, S1 e S2 resultam de busca \textit{stepwise} bidirecional a partir de T1
+por AIC e BIC, mantendo sempre os termos de transição. Cada submodelo é
+\emph{reajustado} e o critério $-2\log L + k\,\mathrm{gl}$ é calculado exatamente.
+\texttt{MASS::stepAIC} não foi usado porque avalia os submodelos com a dispersão do
+modelo corrente, o que se mostrou inconsistente para a Gama.
+
+\subsection{Esquema de validação e métricas}\label{sec:validacao}
+
+Seguindo o princípio de que ``as partições devem respeitar o desenho do estudo'' e
+que ``séries temporais [exigem] treinamento anterior e validação futura''
+\citep[p.~53]{cancho_selecao}, os dados foram divididos em:
+\begin{itemize}[nosep]
+  \item \textbf{Treino (2018--2023)}: \nTreino observações de \nFirmasTreino firmas,
+        únicas usadas na seleção;
+  \item \textbf{Rolling-origin dentro do treino} (critério principal, conforme o
+        plano da Entrega~2): ajusta em 2018--2021 e prevê 2022; ajusta em
+        2018--2022 e prevê 2023;
+  \item \textbf{CV de 10 dobras agrupada por firma} (critério complementar: cada
+        firma fica inteira em uma única dobra);
+  \item \textbf{Holdout (2024)}: \nHoldout observações, usado \emph{uma única vez},
+        depois de fixada a especificação final;
+  \item \textbf{Teste de estresse}: a origem 2021 (ajuste em 2018--2020, previsão do
+        ano pós-COVID) é reportada à parte e não entra na seleção.
+\end{itemize}
+
+As métricas, na escala original do DY, são RMSE, MAE, erro absoluto mediano
+(MedAE), deviance Gama média por observação, log-score (log-densidade preditiva
+média, regra de pontuação própria que permite comparar famílias;
+\citealp{gneiting2007scoring}) e, para calibração, a razão $\bar y/\bar{\hat\mu}$, a
+inclinação de calibração, a cobertura de intervalos de predição Gama e o histograma
+PIT \citep{gneiting2007pit}.
+
+\textbf{Regra de seleção}, fixada antes da comparação: menor deviance média no
+rolling-origin, com a \emph{regra de 1 erro-padrão}. Escolhe-se o modelo com
+menos parâmetros cuja deviance fique a até um EP do mínimo
+\citep{hastie2009}. O EP é calculado sobre as perdas por observação.
+
+\subsection{Diagnóstico e software}
+
+Seguindo \citet{cancho_diag}, usamos resíduos quantílicos aleatorizados
+\citep{dunn1996} com envelope simulado (100 réplicas; \citealp{atkinson1985}),
+resíduos versus preditor linear, versus preditoras e versus tempo, alavancagem $h_{ii}$
+(limiares $2p/n$ e $3p/n$), distância de Cook \citep{cook1977}, teste de ligação de
+\citet{pregibon1980} e influência por firma (\textit{leave-one-firm-out}). Para a
+dependência temporal, calculamos a correlação entre resíduos da mesma firma em $t$ e
+$t-1$ e uma estatística de Durbin--Watson agrupada \citep{cancho_mrlm}. A análise
+foi feita em R~4.6.1 com os pacotes \texttt{stats}, \texttt{glm2}, \texttt{MASS},
+\texttt{statmod}, \texttt{sandwich} e \texttt{tidyverse}. As versões estão em
+\texttt{outputs/session\_info.txt}, e o pipeline completo roda com
+\texttt{Rscript src/run\_all.r}.
+
+% =====================================================================
+\section{Resultados}
+% =====================================================================
+
+\subsection{Análise exploratória}\label{sec:eda}
+
+A Tabela~\ref{tab:desc} resume as variáveis. O DY tem média \dyMedia\% e mediana
+\dyMediana\%, assimetria \dyAssim e curtose \dyCurt, com máximo de \dyMax\% (CEB, 2021). A Figura~\ref{fig:dist} mostra a forte assimetria à direita; em escala log, a
+distribuição é aproximadamente simétrica. Agrupando as observações em \mvGrupos células
+(ano $\times$ setor $\times$ governança), a regressão de $\log s^2$ em $\log\bar y$ tem
+inclinação \mvSlope (IC95\%: \mvLi; \mvLs), compatível com $V(\mu)=\mu^2$ (Gama) e
+incompatível com variância constante (inclinação 0). O valor~3 da normal inversa não
+é descartado por esse critério. A colinearidade é baixa (GVIF máximo de \vifMax).
+
+\begin{table}[H]
+\centering\small
+\caption{Estatísticas descritivas (\nObs observações firma-ano, 2018--2024). DY e razões em proporção.}
+\label{tab:desc}
+\resizebox{\textwidth}{!}{\tab{tabela_descritiva.tex}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{dist_dy.png}
+\caption{(a) Distribuição do DY com a Gama ajustada; (b) distribuição de $\log\DY$; (c) QQ-plot marginal contra a Gama.}
+\label{fig:dist}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\textwidth]{media_variancia.png}\\[4pt]
+\includegraphics[width=\textwidth]{dy_temporal.png}
+\caption{Acima: relação média--variância (inclinação próxima de 2 sustenta a Gama).
+Abaixo: DY mediano por ano e trajetórias de firmas: há choques comuns (queda em
+2020) e forte persistência da firma ao longo do tempo.}
+\label{fig:mv}
+\end{figure}
+
+A Figura~\ref{fig:mv} (abaixo) evidencia as duas fontes de dependência temporal: um
+choque comum em 2020 (pandemia) e a persistência do nível de cada firma. Na escala do
+preditor linear, as relações de $\log\DY$ com as preditoras são fracas e aproximadamente
+lineares (Figura~\ref{fig:disp} no Apêndice).
+
+\subsection{Seleção de modelos}
+
+A Tabela~\ref{tab:candidatos} compara os candidatos. Dentro da amostra, a deviance
+cai monotonicamente com a complexidade (de \trNulo no nulo para \trTcinco em T5), como
+esperado. Fora da amostra, porém, o padrão é outro. Os termos de transição
+produzem o maior ganho: o teste $F$ de C3 contra T1 dá $F=\Ftrans$
+($p$ \pFtrans), enquanto a ordem~2 não acrescenta informação ($F=\Fordem$,
+$p=\pFordem$). A deviance de rolling-origin cai de \roEstatico (estático C3) para \roTum (T1).
+A Selic piora a previsão (\roTtres em T3): estimado com apenas quatro ou cinco valores
+distintos da taxa, que variou entre \selicMin\% e \selicMax\%, seu efeito
+extrapola mal para o ano seguinte. Os modelos com \textit{splines} e interações (T4, T5) não
+melhoram a previsão, e T5 tem a pior deviance de CV agrupada (\cvTcinco).
+
+\begin{table}[H]
+\centering\small
+\caption{Comparação dos modelos candidatos (Gama, ligação log; treino 2018--2023).
+RO: rolling-origin (testes 2022 e 2023); CV: 10 dobras agrupadas por firma.
+$\star$: modelo selecionado pela regra de 1~EP.}
+\label{tab:candidatos}
+\resizebox{\textwidth}{!}{\tab{comparacao_candidatos.tex}}
+\end{table}
+
+O menor erro de rolling-origin foi o de \roMinNome (\roMin). Pela regra de 1~EP, o
+modelo selecionado é \textbf{\nomeFinal} (\pFinal parâmetros, deviance RO
+\roFinal, EP \roFinalEP), que também tem o menor BIC (\bicFinal) e a menor deviance de
+CV agrupada (\cvFinal). O modelo contém apenas margem líquida, governança e os termos
+de transição: o \textit{stepwise} por BIC removeu sucessivamente o macro-setor, o ROE,
+o DL/AT, o tamanho e o FCO/AT. Os critérios de informação, a validação temporal e a
+validação por grupos apontam, portanto, para a mesma especificação parcimoniosa.
+
+\textbf{Componente aleatório.} Com o preditor selecionado, a Gama tem AIC \aicGamma,
+contra \aicIG (normal inversa) e \aicNormal (normal), e o melhor log-score no
+rolling-origin (\lsGamma contra \lsIG e \lsNormal; Tabela~\ref{tab:familias}). As três
+famílias têm MAE semelhante: a média condicional é parecida, mas a Gama descreve
+muito melhor a \emph{distribuição} da resposta.
+
+\begin{table}[H]
+\centering\small
+\caption{Comparação de famílias com o preditor selecionado (ligação log). $\hat\phi_{MV}$: dispersão de máxima verossimilhança.}
+\label{tab:familias}
+\resizebox{0.95\textwidth}{!}{\tab{comparacao_familias.tex}}
+\end{table}
+
+\subsection{Estimativas e interpretação}
+
+A Tabela~\ref{tab:coef} apresenta o modelo final ajustado no treino. A dispersão de
+máxima verossimilhança é $\hat\phi=\phiMV$ (forma $\hat\nu=\formaMV$); as estimativas
+de Pearson (\phiP) e de deviance (\phiD) aparecem como diagnóstico na
+Seção~\ref{sec:diag}. Os erros-padrão robustos por firma ficam entre \razaoEPmin e
+\razaoEPmax vezes os do modelo, o que indica que, condicionalmente ao passado, a
+dependência intra-firma remanescente é pequena. O modelo explica \RdevFinal\% da
+deviance do modelo nulo, contra \RdevEst\% do modelo estático completo.
+
+\begin{table}[H]
+\centering\small
+\caption{Modelo final (\nomeFinal): Gama com ligação log, treino 2018--2023. EP: erro-padrão do
+modelo; EP rob.: robusto agrupado por firma; IC95\% para $e^{\beta}$ baseado no EP do modelo.
+Referência de governança: segmento Tradicional.}
+\label{tab:coef}
+\resizebox{\textwidth}{!}{\tab{coef_modelo_final.tex}}
+\end{table}
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Persistência (histórico de DY).} A elasticidade estimada é
+        $\hat\gamma_1=\betaLDY$ (IC95\%: \betaLDYLi; \betaLDYLs). Um DY 10\% maior em
+        $t-1$ eleva o DY esperado em $t$ em \efDezLDY\%, e dobrar o DY anterior eleva-o
+        em \efDobroLDY\%. Os coeficientes das indicadoras (Tabela~\ref{tab:coef})
+        comparam com uma firma de $\ell=0$, isto é, $\DY_{t-1}=100\%$. O contraste
+        interpretável é contra uma pagadora com DY anterior na mediana do treino
+        (\dyMedAnt\%): firmas que \emph{não pagaram} em $t-1$ têm média \rmNPmed vezes a
+        dessa pagadora típica (IC95\%: \rmNPmedLi; \rmNPmedLs), e firmas \emph{sem
+        cotação} em $t-1$, \rmSImed (IC95\%: \rmSImedLi; \rmSImedLs). Ou seja, quem volta
+        a pagar depois de um ano sem proventos paga um DY próximo ao de uma pagadora
+        modesta, e não ao de uma pagadora alta.
+  \item \textbf{Margem líquida.} Razão de médias \rmMargem por unidade de margem
+        (IC95\%: \rmMargemLi; \rmMargemLs; $p=\pMargem$). Em termos práticos, +1
+        desvio-padrão (\dpMargem~p.p.) de margem associa-se a +\efMargemDP\% no DY
+        esperado (IC95\%: \efMargemDPLi\%; \efMargemDPLs\%). Com EP robusto, $p=\pMargemRob$,
+        de modo que a evidência é moderada.
+  \item \textbf{Governança.} Firmas do Novo Mercado têm DY esperado \rmNM vezes o
+        das firmas do segmento tradicional (IC95\%: \rmNMLi; \rmNMLs), cerca de \pctNM\%
+        menor, mesmo controlando pelo histórico. Os níveis~1 e~2 não diferem
+        significativamente do tradicional.
+\end{itemize}
+
+\textbf{Determinantes não selecionados.} No modelo de transição completo T1
+(Tabela~\ref{tab:t1}, Apêndice), as razões de médias de ROE (\tumROE; IC95\%:
+\tumROELi; \tumROELs), DL/AT (\tumDL; IC95\%: \tumDLLi; \tumDLLs), tamanho (\tumTAM
+por unidade de $\ln$ ativo) e FCO/AT (\tumFCO; IC95\%: \tumFCOLi; \tumFCOLs) têm
+intervalos amplos que incluem~1. A conclusão não é que esses fatores não importem,
+mas que \emph{não acrescentam informação} sobre o DY corrente depois de conhecido o
+DY passado e a margem. Isso é coerente com a ideia de que o histórico de proventos
+já incorpora a capacidade de pagamento da firma.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{razoes_medias.png}
+\caption{Efeitos multiplicativos na média do DY (modelo final): preditoras numéricas por +1 desvio-padrão; categóricas em relação à referência. IC95\%.}
+\label{fig:forest}
+\end{figure}
+
+\subsection{Diagnóstico}\label{sec:diag}
+
+\textbf{Dependência temporal.} A Tabela~\ref{tab:dep} e a Figura~\ref{fig:serial}
+mostram o efeito central da adaptação. No modelo estático, a correlação entre resíduos
+da mesma firma em anos consecutivos é \rhoEst (IC95\%: \rhoEstLi; \rhoEstLs;
+$p$ \pRhoEst; DW = \dwEst). No modelo de transição, ela cai para \rhoFin (IC95\%:
+\rhoFinLi; \rhoFinLs; $p=\pRhoFin$; DW = \dwFin), compatível com independência
+condicional, a suposição que torna válida a verossimilhança parcial. A fração da
+variância residual entre firmas também cai, de \iccEst para \iccFin. Os resíduos por
+ano (Figura~\ref{fig:serial}, abaixo) revelam um choque comum em 2020 que nenhum dos
+modelos captura. Ele é tratado na análise de sensibilidade.
+
+\begin{table}[H]
+\centering\small
+\caption{Dependência temporal nos resíduos quantílicos (\nPares pares firma-ano consecutivos).}
+\label{tab:dep}
+\resizebox{0.9\textwidth}{!}{\tab{dependencia_temporal_residuos.tex}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{residuos_serial.png}
+\caption{Acima: resíduo em $t$ contra resíduo em $t-1$ da mesma firma, nos modelos estático e de transição. Abaixo: resíduos por ano.}
+\label{fig:serial}
+\end{figure}
+
+\textbf{Resíduos, dispersão e ligação} (Figura~\ref{fig:diag}). Os resíduos
+quantílicos não mostram tendência contra o preditor linear nem contra as preditoras
+(forma funcional adequada), e o teste de ligação de Pregibon não rejeita a ligação
+log ($F=\linkF$, $p=\linkP$). O gráfico de $|r_P|$ contra $\hat\eta$ é aproximadamente
+plano, o que sustenta $V(\mu)=\mu^2$. Há, porém, um desvio distribucional: a cauda
+superior dos resíduos é mais pesada que a da Gama, e \envelope\% dos pontos ficam fora
+do envelope simulado (que, com $n=\nTreino$, é muito estreito). Esse desvio aparece
+também na diferença entre $\hat\phi$ de Pearson (\phiP) e de deviance (\phiD): poucos
+valores $y\gg\hat\mu$ inflam a estatística de Pearson. Ainda assim, apenas \pctRqTres\%
+dos resíduos excedem 3 em módulo.
+
+\textbf{Alavancagem e influência.} \nAlav observações excedem $2p/n$ e \nAlavTres
+excedem $3p/n$; \nCook têm distância de Cook acima de $4/n$ (máximo \maxCook em
+\topCook). Removê-las preserva o sinal de todos os efeitos: a razão de médias do Novo
+Mercado passa a \cookNM, a da margem a \cookMargem e a elasticidade do histórico a
+\cookLDY. No \textit{leave-one-firm-out}, a maior variação de uma razão de médias foi de
+\lofoMax\%.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{diagnosticos_modelo_final.png}
+\caption{Diagnóstico do modelo final: (a) QQ-plot com envelope simulado; (b) resíduos versus preditor linear; (c) $|r_P|$ versus preditor linear; (d) alavancagem; (e) distância de Cook; (f) resíduos versus preditoras.}
+\label{fig:diag}
+\end{figure}
+
+\subsection{Avaliação preditiva fora da amostra (holdout 2024)}
+
+A Tabela~\ref{tab:holdout} mostra o desempenho em 2024. O modelo final reduz o MAE
+de \hoMAENulo~p.p.\ (nulo) e \hoMAEEst~p.p.\ (estático) para \hoMAEFinal~p.p., e a
+deviance média de \hoDevNulo e \hoDevEst para \hoDevFinal. O modelo de transição
+completo T1 tem deviance ligeiramente menor (\hoDevTum), dentro da variação esperada,
+e o modelo mais complexo (T5) tem o pior MAE (\hoMAETcinco~p.p.). Comparado à
+previsão ingênua ``DY de 2024 = DY de 2023'' (Tabela~\ref{tab:ingenuo}), o modelo reduz o RMSE
+de \ingRMSE para \ingRMSEfin~p.p.\ e o MAE de \ingMAE para \ingMAEfin~p.p. A previsão
+ingênua, por sua vez, tem menor erro absoluto \emph{mediano} (\ingMedAE contra
+\ingMedAEfin~p.p.): ela acerta bem as firmas estáveis e erra muito as que mudam de
+patamar, enquanto o modelo de transição encolhe o histórico em direção à média
+($\hat\gamma_1<1$).
+
+\begin{table}[H]
+\centering\small
+\caption{Desempenho no holdout 2024 (modelos reajustados em 2018--2023).}
+\label{tab:holdout}
+\resizebox{\textwidth}{!}{\tab{holdout_2024.tex}}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Modelo final contra a previsão ingênua (firmas que pagaram em 2023).}
+\label{tab:ingenuo}
+\tab{holdout_vs_ingenuo.tex}
+\end{table}
+
+\textbf{Calibração.} Na média, o modelo prevê bem
+($\bar y/\bar{\hat\mu}=\hoCalibRazao$). A inclinação de calibração é \calSlope
+(IC95\%: \calSlopeLi; \calSlopeLs), próxima de~1, mas imprecisa num único ano de teste.
+Os intervalos de predição Gama de 80\%, 90\% e 95\% cobrem \cobOitenta\%,
+\cobNoventa\% e \cobNoventaCinco\% das observações (Tabela~\ref{tab:cob}), e o
+intervalo de 50\% cobre \cobCinquenta\%. Ou seja, a distribuição preditiva é um pouco
+dispersa demais no centro, coerente com o desvio distribucional visto no diagnóstico
+(Figura~\ref{fig:calib}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{calibracao_holdout.png}
+\caption{Holdout 2024: (a) calibração por decis; (b) histograma PIT; (c) observado contra previsto.}
+\label{fig:calib}
+\end{figure}
+
+\subsection{Trade-off viés-variância}
+
+Dois resultados observados ilustram o \textit{trade-off}. Primeiro, na escada de
+complexidade (Figura~\ref{fig:escada}), a deviance de treino cai sempre, mas as
+deviances de rolling-origin e de CV agrupada atingem o mínimo por volta de T1 e voltam
+a subir em T5. Segundo, refizemos o ajuste em 200 reamostras \textit{bootstrap} de
+\emph{firmas} e decompusemos o erro quadrático médio no holdout em
+$\text{EQM}=(\text{viés}^2+\text{ruído})+\text{variância}$
+(Tabela~\ref{tab:bv}, Figura~\ref{fig:bv}). A variância de estimação cresce de
+\bvVarCum$\times10^{-4}$ (C1) e \bvVarFinal$\times10^{-4}$ (final) para
+\bvVarTquatro$\times10^{-4}$ (T4) e \bvVarTcinco$\times10^{-4}$ (T5), cerca de
+\bvRazao vezes a do modelo final, enquanto o termo de viés$^2$+ruído não diminui
+(\bvViesFinal contra \bvViesTcinco). O modelo final tem o menor EQM (\bvEQMFinal contra
+\bvEQMTcinco em T5): a flexibilidade extra só acrescentou variância. O caso da Selic
+mostra o mesmo fenômeno: um efeito identificado por poucos anos tem variância alta e
+extrapola mal.
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{vies_variancia_escada.png}
+\caption{Deviance dentro e fora da amostra ao longo da escada de complexidade.}
+\label{fig:escada}
+\end{minipage}\hfill
+\begin{minipage}{0.49\textwidth}\centering
+\includegraphics[width=\textwidth]{vies_variancia_bootstrap.png}
+\caption{Decomposição do EQM no holdout (bootstrap por firma).}
+\label{fig:bv}
+\end{minipage}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Decomposição viés-variância no holdout 2024 (bootstrap por firma, $B=200$).}
+\label{tab:bv}
+\resizebox{0.95\textwidth}{!}{\tab{vies_variancia_bootstrap.tex}}
+\end{table}
+
+\subsection{Sensibilidade e teste de estresse}
+
+A Tabela~\ref{tab:sens} reajusta o modelo final sob \nCenarios cenários. A elasticidade
+do histórico e o efeito do Novo Mercado mantêm sinal e significância em todos eles
+(Novo Mercado entre \sensNMmin e \sensNMmax). O efeito da margem é
+o menos robusto: perde significância ao incluir efeitos fixos de ano, ao winsorizar a
+resposta ou ao remover observações influentes. Incluir efeitos fixos de ano (que
+absorvem o choque de 2020) praticamente não altera os demais coeficientes.
+
+\begin{table}[H]
+\centering\small
+\caption{Sensibilidade: razões de médias $e^{\hat\beta}$ do modelo final em cada cenário (* IC95\% exclui 1).}
+\label{tab:sens}
+\resizebox{\textwidth}{!}{\tab{sensibilidade.tex}}
+\end{table}
+
+\textbf{Teste de estresse (2021).} Quando o modelo é ajustado apenas em 2018--2020 e
+prevê 2021, o ano de forte retomada dos proventos após a suspensão de 2020, a
+deviance do modelo final (\esDevFinal) é pior que a do modelo só com contábeis
+(\esDevCum), embora o MAE seja menor (\esMAEFinal contra \esMAECum~p.p.; Tabela~\ref{tab:estresse}).
+O histórico, que é a maior fonte de poder preditivo em anos normais, torna o modelo
+vulnerável a quebras estruturais: após um ano atípico, o passado recente é um mau
+guia.
+
+% =====================================================================
+\section{Discussão}
+% =====================================================================
+
+\textbf{Interpretação contextual.} O resultado mais forte é a persistência. Condicionado
+às características da firma, o DY corrente responde com elasticidade de cerca de
+\betaLDY ao DY anterior: firmas que pagavam muito continuam pagando acima da média,
+mas com forte reversão (elasticidade bem abaixo de~1). Isso reproduz, numa formulação MLG, a suavização de \citet{lintner1956}: se
+$\log\mu_t=\dots+(1-c)\log\DY_{t-1}$, a velocidade de ajustamento implícita seria
+$c\approx \cLintner$. A leitura é aproximada, pois o DY também reflete o preço. Depois
+de condicionar no passado, apenas a margem acrescenta informação contábil, em linha
+com a associação entre lucratividade e distribuição de \citet{fama2001} e
+\citet{deangelo2006}.
+
+O efeito \emph{negativo} do Novo Mercado é, à primeira vista, contrário ao ``modelo de
+resultado'' de \citet{laporta2000}, no qual maior proteção ao minoritário levaria a
+maiores distribuições. É, porém, compatível com o ``modelo substituto'' dos mesmos
+autores (firmas com boa governança precisam menos de dividendos para sinalizar
+compromisso) e com \citet{forti2015}, que encontram relação negativa entre o
+\textit{tag along} de 100\%, exigido no Novo Mercado, e o pagamento de dividendos.
+Há também uma explicação de composição: o segmento tradicional concentra estatais e
+empresas maduras de energia e saneamento, historicamente boas pagadoras, enquanto o
+Novo Mercado reúne muitas empresas mais jovens e em crescimento. Como o efeito
+persiste após controlar por macro-setor (modelo T1, razão \tumNM), a composição
+setorial grosseira não o explica por completo. Trata-se, contudo, de uma
+\emph{associação}, não de efeito causal da adesão ao segmento.
+
+\textbf{Viés-variância.} Os resultados mostram por que o modelo parcimonioso venceu:
+com cerca de 700 observações e uma resposta muito ruidosa ($\hat\nu\approx\formaMV$, ou
+seja, coeficiente de variação condicional próximo de~1), o termo de viés$^2$+ruído é
+dominado pelo ruído irredutível. A flexibilidade adicional (splines, interações, Selic)
+não reduz esse termo e multiplica a variância de estimação. Avaliar apenas dentro da
+amostra teria levado à escolha errada: o AIC prefere T4 e a deviance de treino prefere T5.
+
+\textbf{Limitações.}\label{sec:limitacoes}
+(i) \emph{Viés de sobrevivência}: cotações só estão disponíveis para tickers ainda
+negociados em 2026, de modo que firmas deslistadas durante o período ficaram de fora.
+(ii) \emph{Seleção pela resposta}: o estudo condiciona em DY~$>0$. A decisão de pagar
+(cerca de um terço das firmas-ano) pede um modelo de duas partes, com um componente
+binomial para $P(\DY>0)$ e o componente Gama para a magnitude, que fica como extensão
+natural dentro da classe dos MLGs. (iii) \emph{Distribuição}: a cauda superior é mais
+pesada que a Gama. A média e sua inferência são pouco afetadas (EP robustos
+semelhantes), mas os intervalos de predição no centro da distribuição são
+conservadores. (iv) \emph{Proventos}: dividendos e JCP vêm de uma fonte de mercado e
+não da CVM, e eventuais tratamentos fiscais distintos do JCP não foram separados.
+(v) \emph{Quebras estruturais}: o modelo de transição é frágil após choques como o de
+2020, e o holdout cobre um único ano. (vi) \emph{Endogeneidade dinâmica}: defasar as
+preditoras não elimina choques persistentes que afetem simultaneamente resultado e
+distribuição, de modo que os efeitos devem ser lidos como associações condicionais.
+
+% =====================================================================
+\section{Conclusões}
+% =====================================================================
+
+Respondendo à pergunta de pesquisa: entre as empresas não financeiras pagadoras da B3
+em 2018--2024, a magnitude do \textit{dividend yield} é explicada principalmente pelo
+\emph{histórico de proventos da própria firma} (elasticidade de cerca de \betaLDY), pela
+\emph{margem líquida} do ano anterior (+\efMargemDP\% por desvio-padrão, com evidência
+moderada) e pelo \emph{segmento de governança} (Novo Mercado com DY cerca de \pctNM\%
+menor). Rentabilidade sobre o patrimônio, endividamento, tamanho e geração de caixa
+não acrescentam informação depois de conhecido o passado da firma. Metodologicamente,
+um MLG Gama com ligação log e termos de transição trata a estrutura temporal do painel
+dentro da classe dos MLGs: remove a correlação serial dos resíduos, gera previsões
+calibradas na média e supera, fora da amostra, os modelos estáticos e os modelos mais
+flexíveis.
+
+% =====================================================================
+\bibliographystyle{plainnat}
+\begin{thebibliography}{99}
+\small
+\bibitem[Atkinson(1985)]{atkinson1985} Atkinson, A. C. (1985). \emph{Plots, Transformations and Regression}. Oxford: Clarendon Press.
+\bibitem[Bergmeir et~al.(2018)]{bergmeir2018} Bergmeir, C., Hyndman, R. J., \& Koo, B. (2018). A note on the validity of cross-validation for evaluating autoregressive time series prediction. \emph{Computational Statistics \& Data Analysis}, 120, 70--83.
+\bibitem[Brasil(1976)]{lei6404} Brasil (1976). Lei n.º 6.404, de 15 de dezembro de 1976 (Lei das Sociedades por Ações), art. 202.
+\bibitem[Brasil(1995)]{lei9249} Brasil (1995). Lei n.º 9.249, de 26 de dezembro de 1995, art. 9.º (juros sobre capital próprio).
+\bibitem[Cameron e Miller(2015)]{cameron2015} Cameron, A. C., \& Miller, D. L. (2015). A practitioner's guide to cluster-robust inference. \emph{Journal of Human Resources}, 50(2), 317--372.
+\bibitem[Cancho(2026a)]{cancho_gama} Cancho, V. G. (2026a). \emph{Modelos de regressão para respostas contínuas, positivas e assimétricas: modelos gama e gaussiano inverso com ligação logarítmica}. Notas de aula, SME0823, ICMC-USP.
+\bibitem[Cancho(2026b)]{cancho_selecao} Cancho, V. G. (2026b). \emph{Seleção de modelos em modelos lineares generalizados: verossimilhança, critérios de informação, validação cruzada e regularização}. Notas de aula, SME0823, ICMC-USP.
+\bibitem[Cancho(2026c)]{cancho_diag} Cancho, V. G. (2026c). \emph{Análise de diagnóstico em modelos lineares generalizados: alavancagem, discrepância, influência e adequação do modelo}. Notas de aula, SME0823, ICMC-USP.
+\bibitem[Cancho(2026d)]{cancho_poisson} Cancho, V. G. (2026d). \emph{Regressão de Poisson: modelagem, inferência, análise residual e diagnóstico}. Notas de aula, SME0823, ICMC-USP.
+\bibitem[Cancho(2026e)]{cancho_politomica} Cancho, V. G. (2026e). \emph{Regressão politômica: modelos nominais e ordinais}. Notas de aula, SME0823, ICMC-USP.
+\bibitem[Cancho(2026f)]{cancho_mrlm} Cancho, V. G. (2026f). \emph{Modelos de regressão linear-gaussiano}. Notas de aula, SME0823, ICMC-USP.
+\bibitem[Cook(1977)]{cook1977} Cook, R. D. (1977). Detection of influential observation in linear regression. \emph{Technometrics}, 19(1), 15--18.
+\bibitem[DeAngelo et~al.(2006)]{deangelo2006} DeAngelo, H., DeAngelo, L., \& Stulz, R. M. (2006). Dividend policy and the earned/contributed capital mix: a test of the life-cycle theory. \emph{Journal of Financial Economics}, 81(2), 227--254.
+\bibitem[Diggle et~al.(2002)]{diggle2002} Diggle, P. J., Heagerty, P., Liang, K.-Y., \& Zeger, S. L. (2002). \emph{Analysis of Longitudinal Data} (2nd ed.). Oxford University Press.
+\bibitem[Dunn e Smyth(1996)]{dunn1996} Dunn, P. K., \& Smyth, G. K. (1996). Randomized quantile residuals. \emph{Journal of Computational and Graphical Statistics}, 5(3), 236--244.
+\bibitem[Dunn e Smyth(2018)]{dunn2018} Dunn, P. K., \& Smyth, G. K. (2018). \emph{Generalized Linear Models With Examples in R}. New York: Springer.
+\bibitem[Fama e French(2001)]{fama2001} Fama, E. F., \& French, K. R. (2001). Disappearing dividends: changing firm characteristics or lower propensity to pay? \emph{Journal of Financial Economics}, 60(1), 3--43.
+\bibitem[Fokianos e Kedem(2004)]{fokianos2004} Fokianos, K., \& Kedem, B. (2004). Partial likelihood inference for time series following generalized linear models. \emph{Journal of Time Series Analysis}, 25(2), 173--197.
+\bibitem[Forti et~al.(2015)]{forti2015} Forti, C. A. B., Peixoto, F. M., \& Alves, D. L. (2015). Fatores determinantes do pagamento de dividendos no Brasil. \emph{Revista Contabilidade \& Finanças}, 26(68), 167--180.
+\bibitem[Gneiting e Raftery(2007)]{gneiting2007scoring} Gneiting, T., \& Raftery, A. E. (2007). Strictly proper scoring rules, prediction, and estimation. \emph{Journal of the American Statistical Association}, 102(477), 359--378.
+\bibitem[Gneiting et~al.(2007)]{gneiting2007pit} Gneiting, T., Balabdaoui, F., \& Raftery, A. E. (2007). Probabilistic forecasts, calibration and sharpness. \emph{Journal of the Royal Statistical Society B}, 69(2), 243--268.
+\bibitem[Hastie et~al.(2009)]{hastie2009} Hastie, T., Tibshirani, R., \& Friedman, J. (2009). \emph{The Elements of Statistical Learning} (2nd ed.). New York: Springer.
+\bibitem[Jensen(1986)]{jensen1986} Jensen, M. C. (1986). Agency costs of free cash flow, corporate finance, and takeovers. \emph{American Economic Review}, 76(2), 323--329.
+\bibitem[Kedem e Fokianos(2002)]{kedem2002} Kedem, B., \& Fokianos, K. (2002). \emph{Regression Models for Time Series Analysis}. Hoboken: Wiley.
+\bibitem[La Porta et~al.(2000)]{laporta2000} La Porta, R., Lopez-de-Silanes, F., Shleifer, A., \& Vishny, R. W. (2000). Agency problems and dividend policies around the world. \emph{Journal of Finance}, 55(1), 1--33.
+\bibitem[Lintner(1956)]{lintner1956} Lintner, J. (1956). Distribution of incomes of corporations among dividends, retained earnings, and taxes. \emph{American Economic Review}, 46(2), 97--113.
+\bibitem[McCullagh e Nelder(1989)]{mccullagh1989} McCullagh, P., \& Nelder, J. A. (1989). \emph{Generalized Linear Models} (2nd ed.). London: Chapman and Hall.
+\bibitem[Miller e Modigliani(1961)]{miller1961} Miller, M. H., \& Modigliani, F. (1961). Dividend policy, growth, and the valuation of shares. \emph{Journal of Business}, 34(4), 411--433.
+\bibitem[Nelder e Wedderburn(1972)]{nelder1972} Nelder, J. A., \& Wedderburn, R. W. M. (1972). Generalized linear models. \emph{Journal of the Royal Statistical Society A}, 135(3), 370--384.
+\bibitem[Pregibon(1980)]{pregibon1980} Pregibon, D. (1980). Goodness of link tests for generalized linear models. \emph{Applied Statistics}, 29(1), 15--24.
+\bibitem[White(1980)]{white1980} White, H. (1980). A heteroskedasticity-consistent covariance matrix estimator and a direct test for heteroskedasticity. \emph{Econometrica}, 48(4), 817--838.
+\bibitem[Zeger e Qaqish(1988)]{zeger1988} Zeger, S. L., \& Qaqish, B. (1988). Markov regression models for time series: a quasi-likelihood approach. \emph{Biometrics}, 44(4), 1019--1031.
+\end{thebibliography}
+
+% =====================================================================
+\appendix
+\section{Tabelas e figuras complementares}
+% =====================================================================
+
+\begin{table}[H]
+\centering\small
+\caption{Modelo de transição completo T1 (todas as preditoras da proposta). Referências: governança Tradicional; macro-setor Commodities.}
+\label{tab:t1}
+\resizebox{\textwidth}{!}{\tab{coef_T1_completo.tex}}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Testes $F$ de deviance para a retirada de cada termo do modelo final.}
+\label{tab:drop1}
+\tab{drop1_F.tex}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Cobertura dos intervalos de predição Gama no holdout 2024.}
+\label{tab:cob}
+\tab{cobertura_intervalos.tex}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Teste de estresse: previsão de 2021 com ajuste em 2018--2020 (fora da seleção).}
+\label{tab:estresse}
+\resizebox{0.9\textwidth}{!}{\tab{estresse_2021.tex}}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{dispersao_preditoras.png}
+\caption{$\log\DY$ contra as preditoras defasadas (curva LOESS).}
+\label{fig:disp}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{dy_governanca_setor.png}
+\caption{DY por segmento de governança e por macro-setor (escala log).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{sensibilidade.png}
+\caption{Sensibilidade das razões de médias (IC95\%).}
+\end{figure}
+
+\section{Quadro-resposta às devolutivas}\label{sec:quadro}
+
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.3cm}@{}}
+\toprule
+\textbf{Comentário / pendência} & \textbf{Modificação realizada} & \textbf{Localização} \\
+\midrule
+Entrega 2 usou painel sintético; base real ficou para a Etapa~3 &
+Coleta real e automatizada de CVM (DFP, FCA), cotações/proventos e Selic; dados sintéticos removidos &
+\texttt{src/01\_coleta\_dados.r}; Seção~2.1 \\
+Dados são série temporal: adaptar para usar apenas MLGs &
+GEE e GLMM retirados. Dependência tratada por modelo de transição (MLG com histórico da resposta), validação temporal e verificação da independência condicional &
+Seções~2.2, 2.4, 3.4; \texttt{src/04}, \texttt{src/05} \\
+\texttt{factor(ANO)} não permite prever anos futuros &
+Selic$_{t-1}$ testada como covariável temporal; efeitos de ano mantidos só como sensibilidade &
+Tab.~\ref{tab:candidatos}, \ref{tab:sens} \\
+ICC do GLMM usava $\pi^2/6$ &
+Extensão removida junto com o GLMM &
+-- \\
+Resposta winsorizada distorcia a família &
+Resposta não é mais winsorizada; versão winsorizada só como sensibilidade; limites das preditoras estimados apenas no treino &
+\texttt{src/02\_pre\_process.r}; Tab.~\ref{tab:sens} \\
+DL/EBITDA instável com EBITDA $\le 0$ &
+Alavancagem medida por DL/AT &
+Seção~2.1 \\
+Plano previa testar AIC/BIC e CV &
+Escada de candidatos, \textit{stepwise} com reajuste exato, rolling-origin, CV agrupada e regra de 1~EP fixada antes da comparação &
+Seções~2.3--2.4, 3.2 \\
+\bottomrule
+\end{tabularx}
+
+\section{Código e reprodutibilidade}
+
+Todo o código está em \texttt{src/} e é executado na ordem por
+\texttt{Rscript src/run\_all.r}, a partir da raiz do repositório. Os scripts são:
+\texttt{00\_setup.r} (ambiente), \texttt{01\_coleta\_dados.r} (download),
+\texttt{02\_pre\_process.r} (limpeza e partição), \texttt{03\_eda.r},
+\texttt{04\_modelagem.r} (candidatos, seleção e modelo final),
+\texttt{05\_diagnostico.r}, \texttt{06\_avaliacao\_preditiva.r},
+\texttt{07\_sensibilidade.r}, \texttt{08\_numeros\_latex.r} (gera todos os números
+citados neste texto) e \texttt{99\_session\_info.r}. As funções compartilhadas
+(fórmulas, CV, rolling-origin, seleção \textit{stepwise}) estão em
+\texttt{funcoes\_modelagem.r}. O README descreve a origem dos dados, as versões e as
+instruções de reprodução. Todos os números do texto são gerados pelos scripts
+entregues.
+
+\textbf{Declaração de uso de IA.} Ferramentas de inteligência artificial foram usadas
+como apoio na revisão e na produção de código e como auxílio ao entendimento teórico
+geral da matéria. As decisões metodológicas, os resultados e as interpretações foram
+revisados criticamente pelo autor.
+
+\end{document}

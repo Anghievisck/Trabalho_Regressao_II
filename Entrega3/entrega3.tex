@@ -1,0 +1,250 @@
+\documentclass[11pt,a4paper]{article}
+% Entrega 3 — Modelagem, diagnóstico e avaliação preditiva (SME0823)
+% Números: ../outputs/tabelas/numeros.tex (gerado por src/08_numeros_latex.r)
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,graphicx,float,xspace,caption,enumitem,array,tabularx,xcolor}
+\usepackage[top=2.3cm,bottom=2.3cm,left=2.5cm,right=2.5cm]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!60!black]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{3pt}
+\graphicspath{{../outputs/figuras/}}
+\input{../outputs/tabelas/numeros.tex}
+\newcommand{\tab}[1]{\input{../outputs/tabelas/#1}}
+\newcommand{\DY}{\mathrm{DY}}
+
+\title{\textbf{Entrega 3: Modelagem, diagnóstico e avaliação preditiva}\\
+\large Determinantes do \textit{dividend yield} na B3 via MLG Gama}
+\author{Pedro Luís Anghievisck --- SME0823 (ICMC-USP)}
+\date{Outubro de 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Esta entrega (i) substitui o painel sintético da Entrega~2 pela base
+\emph{real} (CVM, cotações e Banco Central: \nObs observações firma-ano de \nFirmas
+empresas, 2018--2024); (ii) adapta a modelagem à estrutura temporal dos dados usando
+\emph{somente MLGs}, por meio de um modelo de transição Gama com ligação log; (iii)
+ajusta e compara \nCandidatos candidatos por AIC, BIC, rolling-origin e CV agrupada; (iv)
+diagnostica resíduos, dispersão, influência, alavancagem e dependência serial; e (v)
+avalia o modelo selecionado em 2024, reservado como teste final, incluindo
+calibração e o \textit{trade-off} viés-variância. O pipeline completo é executável
+com \texttt{Rscript src/run\_all.r}.
+\end{abstract}
+
+\section{O que mudou desde a Entrega 2}
+
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Dados reais.} O script \texttt{01\_coleta\_dados.r} baixa DFP e FCA (CVM),
+        cotações e proventos diários e a Selic (BCB/SGS). O fluxo de filtragem está na
+        Tabela~\ref{tab:fluxo}.
+  \item \textbf{Somente MLGs para dados temporais.} GEE e GLMM, antes propostos como
+        extensões, foram retirados. A dependência temporal é tratada \emph{dentro} da
+        classe dos MLGs por um modelo de transição (Seção~\ref{sec:modelo}), a validação
+        segue ``treinamento anterior e validação futura'' (Cancho, 2026, \emph{Seleção
+        de modelos em modelos lineares generalizados}, p.~53), e a independência condicional é verificada nos
+        resíduos.
+  \item \textbf{Tempo como covariável conhecida.} \texttt{factor(ANO)} não permite
+        prever um ano novo; testou-se a Selic$_{t-1}$, e os efeitos de ano ficam só na
+        análise de sensibilidade.
+  \item \textbf{Pré-processamento sem vazamento.} Limites de winsorização estimados só
+        no treino; a resposta não é mais winsorizada; DL/EBITDA (instável com
+        EBITDA~$\le 0$) foi substituído por DL/AT.
+\end{enumerate}
+
+\begin{table}[H]
+\centering\small
+\caption{Fluxo da amostra.}
+\label{tab:fluxo}
+\tab{fluxo_amostra.tex}
+\end{table}
+
+\section{Modelo e esquema de validação}\label{sec:modelo}
+
+Condicionalmente ao histórico $\mathcal{F}_{i,t-1}$ da firma,
+$Y_{it}\mid\mathcal{F}_{i,t-1}\sim\text{Gama}(\mu_{it},\phi)$, com
+\[
+\log\mu_{it}=\beta_0+\mathbf{x}_{i,t-1}^\top\boldsymbol\beta+\gamma_1\ell_{i,t-1}+\gamma_2N_{i,t-1}+\gamma_3S_{i,t-1},
+\]
+em que $\ell_{i,t-1}=\log\DY_{i,t-1}$ (0 se não houve pagamento), $N$ indica ``listada
+mas não pagou em $t-1$'' e $S$ indica ``sem cotação em $t-1$''. Se, dado o passado, as
+observações são condicionalmente independentes, a verossimilhança do painel fatora-se
+num produto de densidades condicionais (verossimilhança parcial), que é exatamente a
+de um MLG com essas covariáveis (Zeger \& Qaqish, 1988; Kedem \& Fokianos, 2002). Isso
+justifica \texttt{glm()}, deviance, testes $F$, AIC/BIC e resíduos usuais.
+
+\textbf{Validação.} Treino 2018--2023 (\nTreino obs.) para toda a seleção:
+rolling-origin, critério principal (ajusta em 2018--2021 e prevê 2022; ajusta em
+2018--2022 e prevê 2023, conforme o plano da Entrega~2); CV de 10 dobras agrupada por
+firma, critério complementar. O holdout de 2024 (\nHoldout obs.) foi usado
+\emph{uma única vez}. \textbf{Regra fixada antes da comparação:} menor deviance
+média no rolling-origin com a regra de 1~EP.
+
+\section{Modelos candidatos e seleção}
+
+\begin{table}[H]
+\centering\small
+\caption{Candidatos (Gama, log). p: parâmetros. RO: rolling-origin; CV: agrupada por firma; desvio = deviance Gama média por observação; EP sobre as perdas por observação. $\star$: selecionado.}
+\label{tab:cand}
+\resizebox{\textwidth}{!}{\tab{comparacao_candidatos.tex}}
+\end{table}
+
+\begin{itemize}[leftmargin=*,nosep]
+  \item Os termos de transição são o maior ganho: o teste $F$ de C3 contra T1 dá
+        $F=\Ftrans$ ($p$ \pFtrans), e a deviance RO cai de \roEstatico para \roTum. A ordem~2
+        não é necessária ($F=\Fordem$, $p=\pFordem$).
+  \item Selic$_{t-1}$ piora a previsão (RO \roTtres): estimada com poucos anos, extrapola mal.
+  \item \textit{Stepwise} por BIC a partir de T1 (cada submodelo reajustado) leva a
+        \textbf{\nomeFinal}: margem, governança e transição. O modelo está a 1~EP do mínimo
+        (\roFinal contra \roMin) e tem o menor BIC (\bicFinal) e a menor deviance de CV
+        agrupada (\cvFinal). É o modelo selecionado.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\caption{Componente aleatório com o preditor selecionado.}
+\label{tab:fam}
+\resizebox{0.95\textwidth}{!}{\tab{comparacao_familias.tex}}
+\end{table}
+A Gama tem AIC muito menor e o melhor log-score fora da amostra (\lsGamma contra
+\lsIG e \lsNormal), sustentada também pela relação média--variância (inclinação
+\mvSlope; IC95\% \mvLi--\mvLs).
+
+\section{Estimativas e medidas de incerteza}
+
+\begin{table}[H]
+\centering\small
+\caption{Modelo final (\nomeFinal), treino 2018--2023. EP do modelo e EP robusto por firma; IC95\% para $e^\beta$.}
+\label{tab:coef}
+\resizebox{\textwidth}{!}{\tab{coef_modelo_final.tex}}
+\end{table}
+
+$\hat\phi_{MV}=\phiMV$ (forma \formaMV); deviance explicada \RdevFinal\% (contra
+\RdevEst\% no modelo estático). Interpretação (efeitos multiplicativos na média):
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Histórico}: elasticidade \betaLDY (IC95\% \betaLDYLi--\betaLDYLs); DY
+        anterior 10\% maior $\Rightarrow$ +\efDezLDY\% no DY esperado. Contra uma pagadora
+        mediana (\dyMedAnt\%), quem não pagou em $t-1$ tem razão de médias \rmNPmed
+        (IC95\% \rmNPmedLi--\rmNPmedLs).
+  \item \textbf{Margem}: +1 DP $\Rightarrow$ +\efMargemDP\% (IC95\% \efMargemDPLi--\efMargemDPLs\%);
+        $p=\pMargem$ (modelo) e $\pMargemRob$ (robusto): evidência moderada.
+  \item \textbf{Novo Mercado}: razão \rmNM (IC95\% \rmNMLi--\rmNMLs), cerca de \pctNM\%
+        abaixo do Tradicional.
+  \item No modelo completo T1, ROE, DL/AT, tamanho e FCO/AT têm IC95\% contendo~1.
+  \item EP robustos entre \razaoEPmin e \razaoEPmax vezes os do modelo: pouca
+        dependência intra-firma remanescente.
+\end{itemize}
+
+\section{Diagnóstico}
+
+\begin{table}[H]
+\centering\small
+\caption{Dependência temporal residual: estático contra transição.}
+\tab{dependencia_temporal_residuos.tex}
+\end{table}
+
+A correlação serial dos resíduos cai de \rhoEst (DW \dwEst) para \rhoFin (IC95\%
+\rhoFinLi; \rhoFinLs; DW \dwFin), o que sustenta a independência condicional
+(Figura~\ref{fig:serial}). Na Figura~\ref{fig:diag}: não há padrão nos resíduos contra
+$\hat\eta$ nem contra as preditoras; o teste de ligação não rejeita a ligação log
+($p=\linkP$); $|r_P|$ fica plano contra $\hat\eta$, sustentando $V(\mu)=\mu^2$; há
+\nAlav pontos com $h_{ii}>2p/n$ e \nCook com Cook $>4/n$ (máx.\ \maxCook, \topCook), e
+retirá-los preserva os sinais. \textbf{Ponto de atenção}: \envelope\% dos pontos fora
+do envelope. A cauda superior é mais pesada que a da Gama, e $\hat\phi_P=\phiP$ é
+maior que $\hat\phi_D=\phiD$. Isso afeta mais os intervalos de predição que a média.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{residuos_serial.png}
+\caption{Resíduo em $t$ contra $t-1$ (mesma firma) e resíduos por ano.}
+\label{fig:serial}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{diagnosticos_modelo_final.png}
+\caption{Diagnóstico do modelo final.}
+\label{fig:diag}
+\end{figure}
+
+\section{Avaliação preditiva e viés-variância}
+
+\begin{table}[H]
+\centering\small
+\caption{Holdout 2024 (modelos reajustados em 2018--2023).}
+\resizebox{\textwidth}{!}{\tab{holdout_2024.tex}}
+\end{table}
+
+O MAE cai de \hoMAENulo (nulo) e \hoMAEEst (estático) para \hoMAEFinal~p.p.
+Contra a previsão ingênua (DY de 2023), o RMSE cai de \ingRMSE para \ingRMSEfin~p.p.
+A calibração na média é boa ($\bar y/\bar{\hat\mu}=\hoCalibRazao$; inclinação \calSlope,
+IC95\% \calSlopeLi--\calSlopeLs), e os intervalos Gama de 90\% e 95\% cobrem
+\cobNoventa\% e \cobNoventaCinco\%. No bootstrap por firma, a variância de estimação
+cresce de \bvVarFinal$\times10^{-4}$ (final) para \bvVarTcinco$\times10^{-4}$ (T5),
+sem queda do viés$^2$+ruído: a flexibilidade extra só acrescenta variância.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.49\textwidth]{vies_variancia_escada.png}\hfill
+\includegraphics[width=0.49\textwidth]{vies_variancia_bootstrap.png}
+\caption{Viés-variância: deviance dentro e fora da amostra na escada de complexidade (esq.) e decomposição do EQM por bootstrap (dir.).}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{calibracao_holdout.png}
+\caption{Calibração no holdout 2024.}
+\end{figure}
+
+\textbf{Teste de estresse (2021, fora da seleção).} Ajustado em 2018--2020 para
+prever a retomada pós-COVID, o modelo final tem deviance pior que o modelo só com
+contábeis (\esDevFinal contra \esDevCum), embora MAE menor (\esMAEFinal contra
+\esMAECum~p.p.): o modelo de transição é sensível a quebras estruturais.
+
+\section{Justificativa do modelo selecionado}
+
+\nomeFinal é (i) o mais parcimonioso dentro de 1~EP do melhor erro temporal; (ii) o
+de menor BIC e de menor erro de CV agrupada; (iii) o único tipo de modelo (transição)
+que elimina a dependência serial residual, condição para a validade da
+verossimilhança usada; e (iv) o de melhor MAE e RMSE no holdout entre os modelos Gama.
+Suas conclusões são robustas em \nCenarios cenários de sensibilidade
+(Tabela~\ref{tab:sens}), exceto a margem, cuja evidência é moderada.
+
+\begin{table}[H]
+\centering\small
+\caption{Sensibilidade: $e^{\hat\beta}$ do modelo final por cenário (* IC95\% exclui 1).}
+\label{tab:sens}
+\resizebox{\textwidth}{!}{\tab{sensibilidade.tex}}
+\end{table}
+
+\section{Quadro-resposta}
+
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.2cm}@{}}
+\toprule
+\textbf{Comentário / pendência} & \textbf{Modificação realizada} & \textbf{Localização} \\
+\midrule
+Painel sintético na Entrega~2 & Base real (CVM, cotações, BCB) & \texttt{src/01}, \texttt{src/02}; Seç.~1 \\
+Dados temporais: usar apenas MLGs & GEE/GLMM retirados; modelo de transição; validação temporal; verificação de independência condicional & Seç.~2 e 5; \texttt{src/04}, \texttt{src/05} \\
+\texttt{factor(ANO)} não prevê anos novos & Selic$_{t-1}$ como candidata; efeitos de ano só na sensibilidade & Tab.~\ref{tab:cand}, \ref{tab:sens} \\
+Resposta winsorizada; vazamento & Resposta sem winsorização; limites só no treino & \texttt{src/02\_pre\_process.r} \\
+\texttt{stepAIC} inconsistente na Gama & \textit{Stepwise} com reajuste exato de cada submodelo & \texttt{src/funcoes\_modelagem.r} \\
+\bottomrule
+\end{tabularx}
+
+\normalsize
+\section*{Código}
+Executar \texttt{Rscript src/run\_all.r} na raiz do repositório (cerca de 6~min; os
+downloads ficam em cache). Scripts \texttt{00}--\texttt{08} e \texttt{99}; versões em
+\texttt{outputs/session\_info.txt}.
+
+\textbf{Declaração de uso de IA.} Ferramentas de inteligência artificial foram usadas
+como apoio na revisão e na produção de código e como auxílio ao entendimento teórico
+geral da matéria. As decisões metodológicas, os resultados e as interpretações foram
+revisados criticamente pelo autor.
+
+\end{document}

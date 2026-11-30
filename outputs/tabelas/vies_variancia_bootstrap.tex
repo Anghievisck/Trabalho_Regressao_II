@@ -1,0 +1,13 @@
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Modelo & p & Viés$^2$+ruído ($\times10^4$) & Variância ($\times10^4$) & EQM ($\times10^4$) & Var. de $\log\hat\mu$ \\
+\midrule
+C1: contábeis & 6 & 41.537 & 0.796 & 42.333 & 0.0187 \\
+C2: C1 + governança & 9 & 41.854 & 0.950 & 42.804 & 0.0236 \\
+C3: C2 + macro-setor (estático) & 13 & 41.681 & 1.498 & 43.179 & 0.0418 \\
+Final: S2: stepwise BIC (de T1) & 8 & 39.329 & 0.897 & 40.226 & 0.0182 \\
+T1: C3 + transição ordem 1 & 16 & 39.855 & 1.959 & 41.814 & 0.0408 \\
+T4: T1 com splines (gl = 3) & 26 & 42.188 & 5.558 & 47.745 & 0.0562 \\
+T5: T1 splines (gl = 6) + setor x contábeis & 66 & 56.860 & 138.174 & 195.034 & 0.1904 \\
+\bottomrule
+\end{tabular}

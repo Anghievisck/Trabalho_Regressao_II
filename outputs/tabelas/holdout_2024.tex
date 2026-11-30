@@ -1,0 +1,13 @@
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+Modelo & Família & p & n & RMSE (p.p.) & MAE (p.p.) & MedAE (p.p.) & Desvio médio & Log-score & $\bar y/\bar{\hat\mu}$ \\
+\midrule
+C0: nulo & Gamma & 1 & 146 & 6.53 & 3.63 & 2.92 & 0.824 & 1.912 & 1.016 \\
+C3: estático completo & Gamma & 13 & 146 & 6.45 & 3.33 & 2.40 & 0.807 & 1.936 & 1.061 \\
+T1: transição completo & Gamma & 16 & 146 & 6.30 & 3.26 & 2.10 & 0.666 & 2.031 & 0.932 \\
+Final: S2: stepwise BIC (de T1) & Gamma & 8 & 146 & 6.27 & 3.21 & 2.17 & 0.698 & 2.008 & 0.945 \\
+Final com Normal inversa & Normal inversa & 8 & 146 & 6.31 & 3.32 & 2.18 & 0.702 & 1.520 & 0.918 \\
+Final com Normal & Normal & 8 & 146 & 6.25 & 3.22 & 2.17 & 0.708 & 1.349 & 0.939 \\
+T5: mais complexo & Gamma & 66 & 146 & 7.08 & 3.88 & 2.59 & 0.718 & 2.006 & 0.861 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,30 @@
+
+Call:
+glm2::glm2(formula = form_full, family = Gamma(link = "log"), 
+    data = treino)
+
+Coefficients:
+                        Estimate Std. Error t value Pr(>|t|)    
+(Intercept)             0.898748   0.287708   3.124  0.00185 ** 
+ROE_lag1                0.265679   0.305754   0.869  0.38515    
+DIV_LIQ_EBITDA_lag1     0.010804   0.009684   1.116  0.26492    
+MARGEM_LIQ_lag1        -0.236109   0.758918  -0.311  0.75580    
+TAMANHO_lag1            0.030873   0.018361   1.681  0.09308 .  
+GOVERNANCANível 1      -0.189790   0.066891  -2.837  0.00467 ** 
+GOVERNANCANível 2      -0.049518   0.076975  -0.643  0.52022    
+GOVERNANCANovo Mercado -0.097019   0.057684  -1.682  0.09298 .  
+FCO_AT_lag1            -0.613644   0.478636  -1.282  0.20020    
+factor(ANO)2020        -0.383827   0.066988  -5.730 1.43e-08 ***
+factor(ANO)2021         0.133150   0.067275   1.979  0.04814 *  
+factor(ANO)2022         0.058898   0.067541   0.872  0.38345    
+---
+Signif. codes:  0 ‘***’ 0.001 ‘**’ 0.01 ‘*’ 0.05 ‘.’ 0.1 ‘ ’ 1
+
+(Dispersion parameter for Gamma family taken to be 0.4470389)
+
+    Null deviance: 374.85  on 799  degrees of freedom
+Residual deviance: 337.86  on 788  degrees of freedom
+AIC: 3307.7
+
+Number of Fisher Scoring iterations: 5
+
